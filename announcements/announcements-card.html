@@ -8,7 +8,8 @@
   Built 2026-10-13 in HERA II's session, on the Director's word: one graphic that holds all announcements,
   with a button to show it. It reads announcements.js beside this page every 10 s, the same way
   lore-card.html reads lore.js, so a change to that file shows once GitHub Pages has published it.
-  - An entry with a qr is the featured block (QR code and short link); the rest are text lines.
+  - An entry with a qr is a featured block (QR code); two show side by side. The rest are text lines.
+  - feat_note is one line under the featured blocks, for what they share.
   - An entry past its "until" date (this computer's date) drops off by itself.
   - The panel grows with the list and shrinks its type to stay inside the 1000 px.
   Look follows the sign-up card and the lore card: Big Shoulders Display and Chakra Petch, cyan, pink, yellow on dark navy.
@@ -40,6 +41,8 @@
   .foot b{color:#121212;background:#ffe24a;border-radius:8px;padding:1px 9px;font-weight:700}
   #feat.two{display:flex;gap:16px;margin-bottom:18px}
   #feat.two .feat{flex:1 1 0;min-width:0;flex-direction:column;gap:12px;text-align:center;margin-bottom:0;padding:14px 14px}
+  .featnote{text-align:center;font-size:24px;font-weight:600;color:#fff3e4;margin:-4px 0 18px}
+  .featnote b{color:#121212;background:#ffe24a;border-radius:8px;padding:1px 9px;font-weight:700}
   .hide{display:none}
 </style>
 </head>
@@ -49,6 +52,7 @@
     <div class="kicker">HOPPERPOT · RIGHT NOW</div>
     <div class="title">ANNOUNCEMENTS</div>
     <div class="hide" id="feat"></div>
+    <div class="featnote hide" id="featnote"></div>
     <div class="items" id="items"></div>
     <div class="foot hide" id="foot"></div>
   </div>
@@ -65,7 +69,7 @@
   function render(){
     var A=window.ANNOUNCE||{},t=today();
     var live=(Array.isArray(A.items)?A.items:[]).filter(function(x){return x&&x.title&&(!x.until||String(x.until)>=t);});
-    var key=JSON.stringify([live,A.footer]);
+    var key=JSON.stringify([live,A.footer,A.feat_note]);
     if(key===cur)return;cur=key;
     var feat=document.getElementById('feat'),items=document.getElementById('items'),foot=document.getElementById('foot');
     feat.textContent='';items.textContent='';
@@ -82,10 +86,13 @@
     live.filter(function(x){return !x.qr;}).forEach(function(x){
       var it=el('div','item');it.appendChild(el('div','h',x.title));if(x.line)it.appendChild(el('div','l',x.line));items.appendChild(it);
     });
-    foot.textContent='';foot.classList.toggle('hide',!A.footer);
-    if(A.footer){var m=/(![a-z]+)/i.exec(A.footer);
-      if(m){foot.appendChild(document.createTextNode(A.footer.slice(0,m.index)));foot.appendChild(el('b','',m[1]));foot.appendChild(document.createTextNode(A.footer.slice(m.index+m[1].length)));}
-      else foot.textContent=A.footer;}
+    // a line with a !command in it: the command gets the yellow chip
+    function chip(box,text){box.textContent='';box.classList.toggle('hide',!text);if(!text)return;
+      var m=/(![a-z]+)/i.exec(text);
+      if(m){box.appendChild(document.createTextNode(text.slice(0,m.index)));box.appendChild(el('b','',m[1]));box.appendChild(document.createTextNode(text.slice(m.index+m[1].length)));}
+      else box.textContent=text;}
+    chip(foot,A.footer);
+    chip(document.getElementById('featnote'),fl.length?A.feat_note:'');
     fit();
   }
   function poll(){
