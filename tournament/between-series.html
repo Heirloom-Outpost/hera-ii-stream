@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tournament between-series card</title>
+<!--
+  Tournament Between Series card, styled to match the Break screen. Built 2026-12-04 for the HCS Winter Major;
+  register section 43.
+  OBS: browser source "BRS Tournament Between Series", local file, 1920x1080, at 0,0 in the Rocket League scene,
+  hidden until switched on with the eye icon. Transparent page: one card in the middle of the screen (x 540-1380),
+  clear of the chat, the cams and the scorebug band.
+  Shows the last result (last_*), the series coming up (now_*: "Up next", or "Now playing" once it has started)
+  and the one after it (next_*). Once there is a champion, the card shows the champion instead of what's next.
+  Data: overlay.json through rl-data.js.
+-->
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+:root{
+  --pink:#ff2d8a; --cyan:#1fe3ff; --gold:#ffe24a; --text:#f6f2ff; --mu:#b9aee0;
+  --ink:#0b0520; --ink2:#150a38; --chev:#6a2bd6;
+  --glass:linear-gradient(160deg,rgba(23,12,61,.96),rgba(10,5,28,.95));
+  --bar:linear-gradient(90deg,#1c0a45,#34106e 45%,#5a1560);
+}
+*{box-sizing:border-box}
+.chev{display:inline-flex;align-items:center;gap:4px;height:100%;flex:none}
+.chev b{display:block;width:6px;background:var(--chev);box-shadow:0 0 6px rgba(106,43,214,.7)}
+.chev b:nth-child(1){height:18%}.chev b:nth-child(2){height:34%}.chev b:nth-child(3){height:50%}.chev b:nth-child(4){height:66%}.chev b:nth-child(5){height:82%}.chev b:nth-child(6){height:98%}
+.chev.r{flex-direction:row-reverse}
+.chev.sm{gap:3px}.chev.sm b{width:4px}
+.px3d{
+  font-family:"Silkscreen",monospace;font-weight:700;color:#f06ac8;line-height:1;white-space:nowrap;
+  -webkit-text-stroke:6px var(--ink);paint-order:stroke fill;
+  text-shadow:2px 2px 0 #a8145f,4px 4px 0 var(--ink);
+  filter:drop-shadow(0 0 5px rgba(31,227,255,.4));
+}
+
+/* soft dark wash so the card reads over a bright lobby */
+.wash{position:absolute;left:340px;top:120px;width:1240px;height:880px;background:radial-gradient(closest-side,rgba(5,2,16,.62),rgba(5,2,16,.38) 62%,transparent)}
+
+.card{position:absolute;left:540px;top:540px;width:840px;transform:translateY(-50%);font-family:"Chakra Petch",sans-serif;color:var(--text);
+  border-radius:18px;background:var(--glass);border:2px solid var(--cyan);overflow:hidden;
+  box-shadow:0 0 16px rgba(31,227,255,.32),inset 0 0 22px rgba(31,227,255,.10),0 14px 40px rgba(0,0,0,.6)}
+.card:empty{display:none}
+.hd{height:62px;display:flex;align-items:center;gap:14px;padding:0 16px 0 14px;
+  background:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px) 0 0/7px 7px,var(--bar);border-bottom:2px solid rgba(31,227,255,.5)}
+.hd .chev{height:38px}
+.hd .px3d{font-size:31px;-webkit-text-stroke:5px var(--ink);text-shadow:2px 2px 0 #a8145f,3px 3px 0 var(--ink)}
+.hd .ev{margin-left:auto;min-width:0;max-width:330px;overflow:hidden;white-space:nowrap;font:700 14px/1 "Chakra Petch";letter-spacing:.18em;text-transform:uppercase;color:var(--mu)}
+
+.sec{padding:16px 26px 18px;border-top:1px solid rgba(246,242,255,.10)}
+.sec:first-of-type{border-top:none}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:10px;font:700 15px/1 "Silkscreen";letter-spacing:.06em;color:var(--cyan)}
+.sh em{margin-left:auto;font:700 13px/1 "Chakra Petch";font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 6px #ff4d5e}
+
+.ln{display:flex;align-items:center;gap:14px;min-height:58px}
+.ln .dot{width:10px;height:10px;border-radius:2px;flex:none}
+.ln.c .dot{background:var(--cyan)}.ln.o .dot{background:var(--pink)}
+.ln .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ln .nm{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:42px;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;letter-spacing:.03em}
+.ln .pl{font-family:"Rubik",sans-serif;font-weight:500;font-size:17px;line-height:1.1;color:var(--mu);white-space:nowrap;overflow:hidden}
+.ln .pl i{font-style:normal;color:var(--cyan);padding:0 6px}
+.ln .v{font:900 54px/1 "Big Shoulders Display";color:rgba(246,242,255,.5);width:44px;text-align:right;flex:none}
+.ln.win .nm,.ln.win .v{color:var(--gold);text-shadow:0 0 12px rgba(255,226,74,.45)}
+.ln.lose .nm{color:rgba(246,242,255,.65)}
+.vs{font:700 14px/1 "Silkscreen";color:var(--cyan);letter-spacing:.08em;padding:5px 0 5px 24px}
+
+.sec.then{padding:12px 26px 14px;background:rgba(11,5,32,.45)}
+.sec.then .t{display:flex;align-items:center;gap:12px;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:25px;line-height:1;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;color:rgba(246,242,255,.85)}
+.sec.then .t b{font:700 13px/1 "Silkscreen";letter-spacing:.06em;color:var(--cyan);flex:none}
+.sec.then .t i{font:700 12px/1 "Silkscreen";font-style:normal;color:var(--mu);padding:0 2px}
+.sec.then .t span{min-width:0;overflow:hidden}
+
+.sec.champ{text-align:center;padding:22px 26px 24px;background:linear-gradient(90deg,rgba(255,226,74,.04),rgba(255,226,74,.14),rgba(255,226,74,.04))}
+.sec.champ .k{font:700 16px/1 "Silkscreen";letter-spacing:.14em;color:var(--gold)}
+.sec.champ .nm{margin-top:10px;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:64px;line-height:1;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;color:var(--gold);text-shadow:0 0 16px rgba(255,226,74,.5)}
+.sec.champ .pl{margin-top:8px;font-family:"Rubik",sans-serif;font-weight:500;font-size:22px;color:#fff;white-space:nowrap;overflow:hidden}
+.sec.champ .pl i{font-style:normal;color:var(--cyan);padding:0 8px}
+</style></head>
+<body>
+<div class="wash" id="wash"></div>
+<div class="card" id="card"></div>
+<script src="config.js"></script>
+<script src="rl-data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = RL.esc;
+const chev = (dir, n = 6, cls = "") => `<span class="chev ${dir} ${cls}">${"<b></b>".repeat(n)}</span>`;
+const players = p => esc(p).split(" + ").join("<i>+</i>");
+
+function render(d) {
+  const byTeam = Object.fromEntries((d.standings || []).map(r => [r.team, r]));
+  const pl = name => byTeam[name] && byTeam[name].players ? `<div class="pl">${players(byTeam[name].players)}</div>` : "";
+  const [lw, ll] = String(d.last_score || "").split("-");
+  const started = Number(d.now_left_wins) + Number(d.now_right_wins) > 0 || Number(d.now_game) > 1;
+  let h = `<div class="hd">${chev("l", 5)}<span class="px3d">BETWEEN SERIES</span><span class="ev">${esc(d.event)}</span></div>`;
+
+  if (d.last_series) h += `
+    <div class="sec"><div class="sh">LAST RESULT<em>${d.last_series === "F" ? "Grand final" : "Series " + esc(d.last_series)}</em></div>
+      <div class="ln win"><div class="who"><div class="nm">${esc(d.last_winner)}</div></div><span class="v">${esc(lw)}</span></div>
+      <div class="ln lose"><div class="who"><div class="nm">${esc(d.last_loser)}</div></div><span class="v">${esc(ll)}</span></div></div>`;
+
+  if (d.champion) h += `
+    <div class="sec champ"><div class="k">CHAMPIONS</div><div class="nm">${esc(d.champion)}</div>${d.champion_players ? `<div class="pl">${players(d.champion_players)}</div>` : ""}</div>`;
+  else if (d.now_series) h += `
+    <div class="sec"><div class="sh">${started ? `<span class="live"></span>NOW PLAYING` : (d.last_series ? "UP NEXT" : "FIRST UP")}<em>${esc(d.now_stage)}${d.now_stage === "Grand Final" ? "" : " &middot; Series " + esc(d.now_series)} &middot; Bo${esc(d.now_best_of)}${started ? " &middot; Game " + esc(d.now_game) : ""}</em></div>
+      <div class="ln c"><span class="dot"></span><div class="who"><div class="nm">${esc(d.now_left)}</div>${pl(d.now_left)}</div>${started ? `<span class="v">${esc(d.now_left_wins)}</span>` : ""}</div>
+      <div class="vs">VS</div>
+      <div class="ln o"><span class="dot"></span><div class="who"><div class="nm">${esc(d.now_right)}</div>${pl(d.now_right)}</div>${started ? `<span class="v">${esc(d.now_right_wins)}</span>` : ""}</div></div>`;
+
+  if (!d.champion && d.next_series) h += `
+    <div class="sec then"><div class="t"><b>THEN &middot; ${esc(d.next_series)}</b><span>${esc(d.next_left)}</span><i>VS</i><span>${esc(d.next_right)}</span></div></div>`;
+
+  $("card").innerHTML = h;
+  document.querySelectorAll(".ln .nm").forEach(e => RL.fit(e, 42, 22));
+  document.querySelectorAll(".ln .pl").forEach(e => RL.fit(e, 17, 11));
+  document.querySelectorAll(".sec.champ .nm").forEach(e => RL.fit(e, 64, 30));
+  document.querySelectorAll(".sec.then .t").forEach(e => RL.fit(e, 25, 14));
+}
+RL.onData(render);
+</script>
+</body></html>

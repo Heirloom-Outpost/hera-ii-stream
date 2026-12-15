@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- HERA II, Academy Class: one reference picture with its credit, for an OBS browser source at 1920x1080.
+     This copy is fixed to "beachball" (an OBS local file cannot carry a hash). Elsewhere, pick the picture with the hash: reference.html#strobe, #beachball or #horse. Works offline; the files sit in refs\.
+     Credits are copied word for word from Animation_101\Module_1\module.json (assets strobe_ball, beach_ball_loop, horse_in_motion). -->
+<html lang="en" data-ref="beachball">
+<head>
+<meta charset="utf-8">
+<title>Academy Class reference</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0b1a; color: #f2eefc; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  main { position: absolute; inset: 0 0 96px 0; display: flex; align-items: center; justify-content: center; }
+  img { width: 94%; height: 92%; object-fit: contain; }
+  img.small { width: 60vh; height: 60vh; image-rendering: auto; }
+  footer { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; display: flex; align-items: center; padding: 0 48px; box-sizing: border-box;
+           background: rgba(255,255,255,.06); border-top: 2px solid #b44cff; font-size: 30px; line-height: 1.25; }
+  footer b { color: #ff7ad9; margin-right: .5em; font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main><img id="pic" alt=""></main>
+<footer><b id="title"></b><span id="credit"></span></footer>
+<script>
+  const REFS = {
+    strobe:    { file: 'refs/strobe_ball.jpg', title: 'Bouncing ball, strobe',
+                 credit: 'Michael Maggs, edited by Richard Bartz, 2007. CC BY-SA 3.0, via Wikimedia Commons.',
+                 alt: 'A stroboscopic photograph of a ball bouncing across a floor, flashed 25 times a second.' },
+    beachball: { file: 'refs/beach_ball_loop.png', title: 'Beach ball loop', small: true,
+                 credit: 'Holger Will, 2008. Public domain, via Wikimedia Commons.',
+                 alt: 'A beach ball bouncing in a simple short loop.' },
+    horse:     { file: 'refs/horse_in_motion.gif', title: 'The Horse in Motion',
+                 credit: 'Eadweard Muybridge, The Horse in Motion, 1878, from the Library of Congress plates; animated by Nevit Dilmen, 2008. Public domain, via Wikimedia Commons.',
+                 alt: 'Eleven photographs of a galloping horse and rider played as a loop.' }
+  };
+  function show() {
+    const r = REFS[location.hash.slice(1)] || REFS[document.documentElement.dataset.ref] || REFS.strobe;
+    const img = document.getElementById('pic');
+    img.src = r.file; img.alt = r.alt; img.className = r.small ? 'small' : '';
+    document.getElementById('title').textContent = r.title;
+    document.getElementById('credit').textContent = r.credit;
+  }
+  addEventListener('hashchange', show);
+  show();
+</script>
+</body>
+</html>

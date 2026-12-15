@@ -1,0 +1,81 @@
+{
+  "rev": 38,
+  "updated": "10:17 AM",
+  "event": "HCS Winter Major",
+  "phase": "done",
+  "live_at": "8:30 AM CT",
+  "kickoff_at": "9:00 AM CT",
+  "message": "Back soon",
+  "now_series": "",
+  "now_stage": "",
+  "now_best_of": 0,
+  "now_game": 0,
+  "now_left": "",
+  "now_left_wins": 0,
+  "now_right": "",
+  "now_right_wins": 0,
+  "last_series": "F",
+  "last_winner": "B-ass",
+  "last_loser": "Los Papis Chulos",
+  "last_score": "3-2",
+  "next_series": "",
+  "next_left": "",
+  "next_right": "",
+  "next_best_of": 0,
+  "standings": [
+    {
+      "group": "A",
+      "rank": 1,
+      "team": "Los Papis Chulos",
+      "players": "hopperpot + LORDROCHA24",
+      "series": "2-1",
+      "games": "5-3",
+      "goal_diff": "+4",
+      "tied": false,
+      "advances": true
+    },
+    {
+      "group": "A",
+      "rank": 2,
+      "team": "B-ass",
+      "players": "RayMusica + Gre18yt",
+      "series": "2-1",
+      "games": "4-4",
+      "goal_diff": "-1",
+      "tied": false,
+      "advances": true
+    },
+    {
+      "group": "A",
+      "rank": 3,
+      "team": "Space Ducks",
+      "players": "pixaul + Yushin2050",
+      "series": "1-2",
+      "games": "4-4",
+      "goal_diff": "+3",
+      "tied": false,
+      "advances": false
+    },
+    {
+      "group": "A",
+      "rank": 4,
+      "team": "Go Go Power Rangers",
+      "players": "TharVGM + mansonbunnies",
+      "series": "1-2",
+      "games": "2-4",
+      "goal_diff": "-6",
+      "tied": false,
+      "advances": false
+    }
+  ],
+  "group_best_of": {
+    "A": 3
+  },
+  "final_left": "Los Papis Chulos",
+  "final_right": "B-ass",
+  "final_left_wins": 2,
+  "final_right_wins": 3,
+  "final_best_of": 5,
+  "champion": "B-ass",
+  "champion_players": "RayMusica + Gre18yt"
+}

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tournament champion</title>
+<!--
+  Tournament Champion screen, styled to match the Break screen. Built 2026-12-04 for the HCS Winter Major;
+  register section 43.
+  OBS: browser source "BRS Tournament Champion", local file, 1920x1080, full screen in the scene
+  "Champion (Tournament)". Opaque page: nothing shows behind it.
+  Shows the champion team and its players (fields champion, champion_players) and the Grand Final result
+  (final_*). Before a champion is set it shows the Grand Final as it stands, with "To be decided".
+  Data: overlay.json through rl-data.js.
+-->
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b0520}
+:root{
+  --pink:#ff2d8a; --cyan:#1fe3ff; --gold:#ffe24a; --text:#f6f2ff; --mu:#b9aee0;
+  --ink:#0b0520; --ink2:#150a38; --chev:#6a2bd6;
+  --glass:linear-gradient(160deg,rgba(23,12,61,.94),rgba(10,5,28,.92));
+  --bar:linear-gradient(90deg,#1c0a45,#34106e 45%,#5a1560);
+}
+*{box-sizing:border-box}
+.ov{position:absolute;z-index:10;font-family:"Chakra Petch",sans-serif;color:var(--text)}
+
+.bg{position:absolute;inset:0;background:url("assets/city-bg.png") center/1920px 1080px;filter:saturate(.72) brightness(.82)}
+.bg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,5,32,.78),rgba(24,8,58,.62) 45%,rgba(40,6,56,.55) 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px)}
+
+.chev{display:inline-flex;align-items:center;gap:4px;height:100%;flex:none}
+.chev b{display:block;width:6px;background:var(--chev);box-shadow:0 0 6px rgba(106,43,214,.7)}
+.chev b:nth-child(1){height:18%}.chev b:nth-child(2){height:34%}.chev b:nth-child(3){height:50%}.chev b:nth-child(4){height:66%}.chev b:nth-child(5){height:82%}.chev b:nth-child(6){height:98%}
+.chev.r{flex-direction:row-reverse}
+.chev.sm{gap:3px}.chev.sm b{width:4px}
+
+.px3d{
+  font-family:"Silkscreen",monospace;font-weight:700;color:#f06ac8;line-height:1;white-space:nowrap;
+  -webkit-text-stroke:6px var(--ink);paint-order:stroke fill;
+  text-shadow:2px 2px 0 #a8145f,4px 4px 0 var(--ink);
+  filter:drop-shadow(0 0 5px rgba(31,227,255,.4));
+}
+
+.hdrL{left:36px;top:26px;width:760px;height:84px;display:flex;align-items:center;gap:16px}
+.hdrL .t{display:flex;flex-direction:column;gap:9px;min-width:0}
+.hdrL .px3d{font-size:40px;display:block;max-width:680px;overflow:hidden}
+.hdrL .sub{font:700 15px/1 "Chakra Petch";letter-spacing:.28em;color:var(--cyan);text-transform:uppercase}
+.hdrR{left:1124px;top:26px;width:760px;height:84px;display:flex;align-items:center;justify-content:flex-end;gap:16px;text-align:right}
+.hdrR .t{display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.hdrR .px3d{font-size:40px}
+.hdrR .sub{font:700 15px/1 "Chakra Petch";letter-spacing:.2em;color:var(--mu);text-transform:uppercase}
+
+.title{left:160px;top:150px;width:1600px;text-align:center}
+.title .px3d{display:block;font-size:124px;overflow:hidden;-webkit-text-stroke:12px var(--ink);text-shadow:4px 4px 0 #a8145f,8px 8px 0 var(--ink);padding:10px 0 14px}
+
+/* the champion plate: gold glass */
+.champ{left:260px;top:330px;width:1400px;height:350px;border-radius:22px;background:var(--glass);border:3px solid var(--gold);
+  box-shadow:0 0 26px rgba(255,226,74,.4),inset 0 0 44px rgba(255,226,74,.10),0 16px 40px rgba(0,0,0,.5);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 60px;overflow:hidden;
+  animation:glow 3.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 44px rgba(255,226,74,.6),inset 0 0 60px rgba(255,226,74,.16),0 16px 40px rgba(0,0,0,.5)}}
+.champ::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,226,74,.07) 1.1px,transparent 1.6px) 0 0/8px 8px;pointer-events:none}
+.champ .k{font:700 22px/1 "Silkscreen";letter-spacing:.14em;color:var(--gold);display:flex;align-items:center;gap:16px}
+.champ .k::before,.champ .k::after{content:"";width:14px;height:14px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 10px var(--gold)}
+.champ .tn{width:100%;text-align:center;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:136px;line-height:.98;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;
+  color:var(--gold);text-shadow:0 0 22px rgba(255,226,74,.55),0 5px 0 rgba(0,0,0,.45)}
+.champ .pl{width:100%;text-align:center;font-family:"Rubik",sans-serif;font-weight:500;font-size:38px;line-height:1.1;color:#fff;white-space:nowrap;overflow:hidden}
+.champ .pl i{font-style:normal;color:var(--cyan);padding:0 14px}
+.champ.tbd{border-style:dashed;animation:none}
+.champ.tbd .tn{color:rgba(185,174,224,.8);text-shadow:none}
+
+/* the Grand Final result */
+.final{left:580px;top:724px;width:760px;border-radius:16px;overflow:hidden;background:var(--glass);border:2px solid var(--cyan);
+  box-shadow:0 0 16px rgba(31,227,255,.32),inset 0 0 22px rgba(31,227,255,.10),0 12px 34px rgba(0,0,0,.45)}
+.final .bh{height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;background:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px) 0 0/7px 7px,var(--bar);
+  border-bottom:2px solid rgba(31,227,255,.5);font:700 18px/1 "Silkscreen";letter-spacing:.04em}
+.final .bh .chev{height:24px}
+.final .bh em{margin-left:auto;font:700 14px/1 "Chakra Petch";font-style:normal;letter-spacing:.16em;color:var(--gold)}
+.final .bb{padding:6px 22px 10px}
+.ln{display:flex;align-items:center;gap:14px;height:66px}
+.ln + .ln{border-top:1px solid rgba(246,242,255,.09)}
+.ln .nm{flex:1;min-width:0;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:42px;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;letter-spacing:.03em}
+.ln .v{font:900 54px/1 "Big Shoulders Display";color:rgba(246,242,255,.5);width:44px;text-align:right;flex:none}
+.ln.win .nm,.ln.win .v{color:var(--gold);text-shadow:0 0 12px rgba(255,226,74,.45)}
+.ln.lose .nm{color:rgba(246,242,255,.7)}
+
+.gg{left:160px;top:968px;width:1600px;text-align:center;font:700 22px/1 "Silkscreen";letter-spacing:.14em;color:var(--cyan);text-shadow:0 0 8px rgba(31,227,255,.6)}
+</style></head>
+<body>
+<div class="bg"></div>
+<div class="ov hdrL" id="hdrL"></div>
+<div class="ov hdrR" id="hdrR"></div>
+<div class="ov title"><span class="px3d" id="title"></span></div>
+<div class="ov champ" id="champ"></div>
+<div class="ov final" id="final"></div>
+<div class="ov gg" id="gg"></div>
+<script src="config.js"></script>
+<script src="rl-data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = RL.esc;
+const chev = (dir, n = 6, cls = "") => `<span class="chev ${dir} ${cls}">${"<b></b>".repeat(n)}</span>`;
+const players = p => esc(p).split(" + ").join("<i>+</i>");
+
+function render(d) {
+  const won = !!d.champion;
+  $("hdrL").innerHTML = `${chev("l")}<div class="t"><span class="px3d">${esc(d.event).toUpperCase()}</span><span class="sub">hopperpot presents</span></div>`;
+  $("hdrR").innerHTML = `<div class="t"><span class="px3d">${won ? "GAME OVER" : "FINAL ROUND"}</span><span class="sub">${won ? "Final result" : "Grand final"}${d.updated ? ` &middot; updated ${esc(d.updated)}` : ""}</span></div>${chev("r")}`;
+  $("title").textContent = won ? "CHAMPIONS" : "GRAND FINAL";
+
+  const c = $("champ");
+  c.className = "ov champ" + (won ? "" : " tbd");
+  c.innerHTML = `<span class="k">${won ? "1ST PLACE" : "CHAMPIONS"}</span><div class="tn">${esc(won ? d.champion : "To be decided")}</div>${won && d.champion_players ? `<div class="pl">${players(d.champion_players)}</div>` : ""}`;
+
+  // Grand Final result: the champion's line first once there is one
+  let rows = [[d.final_left, Number(d.final_left_wins) || 0], [d.final_right, Number(d.final_right_wins) || 0]];
+  if (won && d.final_right === d.champion) rows.reverse();
+  const cls = i => won ? (i === 0 ? "win" : "lose") : "";
+  $("final").innerHTML = (d.final_left || d.final_right) ? `
+    <div class="bh">${chev("l", 4, "sm")}GRAND FINAL<em>BEST OF ${esc(d.final_best_of || 5)}</em></div>
+    <div class="bb">${rows.map((r, i) => `<div class="ln ${cls(i)}"><span class="nm">${esc(r[0])}</span><span class="v">${esc(r[1])}</span></div>`).join("")}</div>` : "";
+  $("final").style.display = (d.final_left || d.final_right) ? "" : "none";
+  $("gg").textContent = won ? "GG · THANKS FOR PLAYING" : "";
+
+  RL.fit(c.querySelector(".tn"), 136, 60);
+  const pl = c.querySelector(".pl"); if (pl) RL.fit(pl, 38, 20);
+  document.querySelectorAll(".ln .nm").forEach(e => RL.fit(e, 42, 22));
+  document.querySelectorAll(".hdrL .px3d").forEach(e => RL.fit(e, 40, 22));
+}
+RL.onData(render);
+</script>
+</body></html>

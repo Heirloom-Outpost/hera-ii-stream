@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tournament starting soon</title>
+<!--
+  Tournament Starting Soon screen, styled to match the Break screen. Built 2026-12-04 for the HCS Winter Major;
+  register section 43.
+  OBS: browser source "BRS Tournament Starting Soon", local file, 1920x1080, full screen in the scene
+  "Starting Soon (Tournament)". Opaque page: nothing shows behind it.
+  Shows the event name, a countdown to first kickoff (kickoff_at, read as Central time; "Any minute now" once
+  it has passed), the teams in each group with their players, and the first series.
+  Data: overlay.json through rl-data.js.
+-->
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b0520}
+:root{
+  --pink:#ff2d8a; --cyan:#1fe3ff; --gold:#ffe24a; --text:#f6f2ff; --mu:#b9aee0;
+  --ink:#0b0520; --ink2:#150a38; --chev:#6a2bd6;
+  --glass:linear-gradient(160deg,rgba(23,12,61,.94),rgba(10,5,28,.92));
+  --bar:linear-gradient(90deg,#1c0a45,#34106e 45%,#5a1560);
+}
+*{box-sizing:border-box}
+.ov{position:absolute;z-index:10;font-family:"Chakra Petch",sans-serif;color:var(--text)}
+
+.bg{position:absolute;inset:0;background:url("assets/city-bg.png") center/1920px 1080px;filter:saturate(.72) brightness(.82)}
+.bg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,5,32,.78),rgba(24,8,58,.62) 45%,rgba(40,6,56,.55) 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px)}
+
+.chev{display:inline-flex;align-items:center;gap:4px;height:100%;flex:none}
+.chev b{display:block;width:6px;background:var(--chev);box-shadow:0 0 6px rgba(106,43,214,.7)}
+.chev b:nth-child(1){height:18%}.chev b:nth-child(2){height:34%}.chev b:nth-child(3){height:50%}.chev b:nth-child(4){height:66%}.chev b:nth-child(5){height:82%}.chev b:nth-child(6){height:98%}
+.chev.r{flex-direction:row-reverse}
+.chev.sm{gap:3px}.chev.sm b{width:4px}
+
+.px3d{
+  font-family:"Silkscreen",monospace;font-weight:700;color:#f06ac8;line-height:1;white-space:nowrap;
+  -webkit-text-stroke:6px var(--ink);paint-order:stroke fill;
+  text-shadow:2px 2px 0 #a8145f,4px 4px 0 var(--ink);
+  filter:drop-shadow(0 0 5px rgba(31,227,255,.4));
+}
+
+/* headers, as on the Break screen */
+.hdrL{left:36px;top:26px;width:760px;height:84px;display:flex;align-items:center;gap:16px}
+.hdrL .t{display:flex;flex-direction:column;gap:9px;min-width:0}
+.hdrL .px3d{font-size:40px;display:block;max-width:680px;overflow:hidden}
+.hdrL .sub{font:700 15px/1 "Chakra Petch";letter-spacing:.28em;color:var(--cyan);text-transform:uppercase}
+.hdrR{left:1124px;top:26px;width:760px;height:84px;display:flex;align-items:center;justify-content:flex-end;gap:16px;text-align:right}
+.hdrR .t{display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.hdrR .px3d{font-size:40px}
+.hdrR .sub{font:700 15px/1 "Chakra Petch";letter-spacing:.2em;color:var(--mu);text-transform:uppercase}
+
+/* title and countdown */
+.title{left:160px;top:158px;width:1600px;text-align:center}
+.title .px3d{display:block;font-size:124px;overflow:hidden;-webkit-text-stroke:12px var(--ink);text-shadow:4px 4px 0 #a8145f,8px 8px 0 var(--ink);padding:10px 0 14px}
+.clock{left:560px;top:330px;width:800px;height:172px;border-radius:18px;background:var(--glass);border:2px solid var(--gold);
+  box-shadow:0 0 16px rgba(255,226,74,.3),inset 0 0 20px rgba(255,226,74,.08);
+  display:flex;align-items:center;justify-content:space-between;padding:0 44px}
+.clock .l{display:flex;flex-direction:column;gap:12px}
+.clock .k{font:700 17px/1 "Silkscreen";letter-spacing:.12em;color:var(--gold)}
+.clock .at{font:800 50px/1 "Big Shoulders Display";letter-spacing:.03em;text-transform:uppercase;color:#fff}
+.clock .live{font:700 14px/1 "Chakra Petch";letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+.clock .n{font:900 118px/1 "Big Shoulders Display";color:var(--gold);text-shadow:0 0 18px rgba(255,226,74,.5);letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock .n.words{font-size:60px}
+
+/* the teams, group by group */
+.teams{left:36px;top:556px;width:1452px;height:488px;display:flex;gap:24px;align-items:center}
+.grp{flex:1;min-width:0;border-radius:18px;background:var(--glass);border:2px solid var(--c);
+  box-shadow:0 0 16px var(--g),inset 0 0 22px var(--gi),0 12px 34px rgba(0,0,0,.45)}
+.grp.a{--c:var(--cyan);--g:rgba(31,227,255,.32);--gi:rgba(31,227,255,.10)}
+.grp.b{--c:var(--pink);--g:rgba(255,45,138,.32);--gi:rgba(255,45,138,.10)}
+.gh{height:50px;display:flex;align-items:center;gap:14px;padding:0 14px 0 12px;border-radius:16px 16px 0 0;
+  background:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px) 0 0/7px 7px,var(--bar);
+  border-bottom:2px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.gh .chev{height:32px}
+.gh .gt{font-size:27px;-webkit-text-stroke:5px var(--ink);text-shadow:2px 2px 0 #a8145f,3px 3px 0 var(--ink)}
+.gh .gi{margin-left:auto;display:flex;gap:6px}
+.chip{font:700 13px/1 "Chakra Petch";letter-spacing:.14em;text-transform:uppercase;padding:6px 9px 5px;border-radius:6px;background:rgba(11,5,32,.8);color:var(--cyan);border:1px solid rgba(31,227,255,.5);white-space:nowrap}
+.chip.g{color:var(--gold);border-color:rgba(255,226,74,.5)}
+.rows{display:grid;grid-template-columns:1fr}
+.grp.wide .rows{grid-template-columns:1fr 1fr}
+.tr{height:92px;padding:0 20px;display:flex;flex-direction:column;justify-content:center;gap:7px;border-top:1px solid rgba(246,242,255,.09);min-width:0}
+.rows .tr:first-child,.grp.wide .rows .tr:nth-child(2){border-top:none}
+.grp.wide .rows .tr:nth-child(odd){border-right:1px solid rgba(246,242,255,.09)}
+.tr .tn{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:38px;line-height:1;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;color:#fff}
+.tr .pl{font-family:"Rubik",sans-serif;font-weight:500;font-size:19px;line-height:1.1;color:var(--mu);white-space:nowrap;overflow:hidden}
+.tr .pl i{font-style:normal;color:color-mix(in srgb,var(--c) 80%,#fff);padding:0 6px}
+
+/* first series, and the one after */
+.rail{left:1512px;top:556px;width:372px;height:488px;display:flex;flex-direction:column;justify-content:center;gap:24px}
+.box{border-radius:16px;overflow:hidden;background:var(--glass);border:2px solid rgba(185,174,224,.5);box-shadow:0 0 14px rgba(138,79,255,.22),inset 0 0 18px rgba(138,79,255,.10)}
+.box .bh{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--bar);border-bottom:1px solid rgba(185,174,224,.35);font:700 14px/1 "Silkscreen";letter-spacing:.04em}
+.box .bh .chev{height:18px}
+.box .bh em{margin-left:auto;font:700 12px/1 "Chakra Petch";font-style:normal;letter-spacing:.14em;color:var(--gold)}
+.box .bb{padding:13px 14px 15px;display:flex;flex-direction:column;gap:8px}
+.ln{display:flex;align-items:center;gap:9px}
+.ln .nm{flex:1;min-width:0;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:28px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;letter-spacing:.03em}
+.ln .dot{width:8px;height:8px;border-radius:2px;flex:none}
+.ln.c .dot{background:var(--cyan)}.ln.o .dot{background:var(--pink)}
+.mid{font:700 12px/1 "Silkscreen";color:var(--cyan);letter-spacing:.08em;padding-left:17px}
+</style></head>
+<body>
+<div class="bg"></div>
+<div class="ov hdrL" id="hdrL"></div>
+<div class="ov hdrR" id="hdrR"></div>
+<div class="ov title"><span class="px3d" id="title">STARTING SOON</span></div>
+<div class="ov clock" id="clock"></div>
+<div class="ov teams" id="teams"></div>
+<div class="ov rail" id="rail"></div>
+<script src="config.js"></script>
+<script src="rl-data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = RL.esc;
+const chev = (dir, n = 6, cls = "") => `<span class="chev ${dir} ${cls}">${"<b></b>".repeat(n)}</span>`;
+const players = p => esc(p).split(" + ").join("<i>+</i>");
+let kickoff = "";
+
+// Seconds until a clock time like "10:30 AM CT", read as Central time. null when it can't be read.
+function secondsTo(at) {
+  const m = /(\d{1,2}):(\d{2})\s*([AP])M/i.exec(String(at || ""));
+  if (!m) return null;
+  const target = ((Number(m[1]) % 12) + (m[3].toUpperCase() === "P" ? 12 : 0)) * 3600 + Number(m[2]) * 60;
+  let now;
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: "America/Chicago", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23"}).formatToParts(new Date()).map(x => [x.type, x.value]));
+    now = Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second);
+  } catch (e) { const d = new Date(); now = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); }
+  if (!isFinite(now)) return null;
+  let diff = target - now;
+  if (diff < -3 * 3600) diff += 86400; // long past today: it means tomorrow's kickoff
+  return diff;
+}
+function tick() {
+  const el = document.querySelector(".clock .n");
+  if (!el) return;
+  const s = secondsTo(kickoff);
+  let txt, words = false;
+  if (s === null) { txt = ""; }
+  else if (s <= 0) { txt = "ANY MINUTE NOW"; words = true; }
+  else {
+    const h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60, two = n => String(n).padStart(2, "0");
+    txt = h ? `${h}:${two(mm)}:${two(ss)}` : `${two(mm)}:${two(ss)}`;
+  }
+  if (el.textContent !== txt) el.textContent = txt;
+  el.classList.toggle("words", words);
+}
+
+function render(d) {
+  const st = d.standings || [];
+  const groups = {};
+  st.forEach(r => (groups[r.group] ??= []).push(r));
+  const keys = Object.keys(groups).sort();
+  const single = keys.length === 1;
+  const gbo = d.group_best_of || {};
+  const bos = [...new Set(keys.map(g => gbo[g]).filter(Boolean))];
+  const fmt = ["2v2"];
+  if (bos.length === 1) fmt.push(`Groups Bo${esc(bos[0])}`);
+  else keys.forEach(g => { if (gbo[g]) fmt.push(`Group ${esc(g)} Bo${esc(gbo[g])}`); });
+  if (d.final_best_of) fmt.push(`Grand final Bo${esc(d.final_best_of)}`);
+
+  $("hdrL").innerHTML = `${chev("l")}<div class="t"><span class="px3d">${esc(d.event).toUpperCase()}</span><span class="sub">hopperpot presents</span></div>`;
+  $("hdrR").innerHTML = `<div class="t"><span class="px3d">GET READY</span><span class="sub">${fmt.join(" &middot; ")}</span></div>${chev("r")}`;
+
+  kickoff = d.kickoff_at || "";
+  $("clock").innerHTML = `<div class="l"><span class="k">FIRST KICKOFF</span><span class="at">${esc(d.kickoff_at || "Soon")}</span>${d.live_at ? `<span class="live">Live from ${esc(d.live_at)}</span>` : ""}</div><div class="n"></div>`;
+  tick();
+
+  $("teams").innerHTML = keys.map((g, gi) => {
+    const rows = groups[g].slice().sort((a, b) => String(a.team).localeCompare(String(b.team), "en", {numeric: true}));
+    return `<section class="grp ${gi % 2 ? "b" : "a"}${single ? " wide" : ""}">
+      <div class="gh">${chev("l", 5)}<span class="px3d gt">GROUP ${esc(g)}</span>
+        <span class="gi">${gbo[g] ? `<span class="chip">BO${esc(gbo[g])} series</span>` : ""}<span class="chip g">${single ? "Top 2 to final" : "Winner to final"}</span></span></div>
+      <div class="rows">${rows.map(r => `<div class="tr"><div class="tn">${esc(r.team)}</div><div class="pl">${players(r.players)}</div></div>`).join("")}</div>
+    </section>`;
+  }).join("");
+
+  let rail = "";
+  if (d.now_series) rail += `
+    <div class="box"><div class="bh">${chev("l", 4, "sm")}${d.last_series ? "UP NEXT" : "FIRST UP"}<em>${esc(d.now_series)} &middot; BO${esc(d.now_best_of)}</em></div><div class="bb">
+      <div class="ln c"><span class="dot"></span><span class="nm">${esc(d.now_left)}</span></div>
+      <div class="mid">VS</div>
+      <div class="ln o"><span class="dot"></span><span class="nm">${esc(d.now_right)}</span></div></div></div>`;
+  if (d.next_series) rail += `
+    <div class="box"><div class="bh">${chev("l", 4, "sm")}THEN<em>${esc(d.next_series)} &middot; BO${esc(d.next_best_of)}</em></div><div class="bb">
+      <div class="ln c"><span class="dot"></span><span class="nm">${esc(d.next_left)}</span></div>
+      <div class="mid">VS</div>
+      <div class="ln o"><span class="dot"></span><span class="nm">${esc(d.next_right)}</span></div></div></div>`;
+  $("rail").innerHTML = rail;
+
+  document.querySelectorAll(".tr .tn").forEach(e => RL.fit(e, 38, 20));
+  document.querySelectorAll(".tr .pl").forEach(e => RL.fit(e, 19, 12));
+  document.querySelectorAll(".ln .nm").forEach(e => RL.fit(e, 28, 15));
+  document.querySelectorAll(".hdrL .px3d").forEach(e => RL.fit(e, 40, 22));
+}
+RL.onData(render);
+setInterval(tick, 1000);
+</script>
+</body></html>

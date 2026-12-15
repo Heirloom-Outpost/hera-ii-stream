@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tournament standings (in-game)</title>
+<!--
+  Tournament standings, in-game overlay (Broadcast Glass). Built 2026-12-04 for the HCS Winter Major; register section 43.
+  OBS: browser source "BRS Tournament Standings", local file, 1920x1080, at 0,0 in the Rocket League scene,
+  hidden until switched on. Transparent page.
+  Group cards are built from the standings rows (2, 3 or 4 teams a group, one or two groups); the bracket lines
+  are measured from the cards after layout. It keeps clear of: the scorebug band (y 0-125), Rocket League's
+  scoreboard (x 660-1260, y 0-120) and the boost meter (x 1580-1900, y 740-1060).
+  Data: overlay.json through rl-data.js.
+-->
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  :root{--cy:#1fe3ff;--pk:#ff2d8a;--au:#ffe24a;--tx:#f6f2ff;--mu:#b9aee0;
+    --glass:linear-gradient(160deg,rgba(23,12,61,.95),rgba(10,5,28,.93))}
+  .overlay{position:absolute;left:0;top:0;width:1920px;height:1080px;color:var(--tx);font-family:"Rubik",sans-serif;visibility:hidden}
+  .overlay.on{visibility:visible}
+  .lbl{font-family:"Chakra Petch",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.2em}
+
+  /* soft dark wash so the cards and lines read over gameplay; fades out before the scorebug band and the boost meter */
+  .pool{position:absolute;left:0;top:0;width:1920px;height:1080px;
+    background:
+      radial-gradient(ellipse 1100px 420px at 960px 420px,rgba(6,3,18,.62),rgba(6,3,18,.38) 60%,rgba(6,3,18,0) 100%),
+      radial-gradient(ellipse 820px 380px at 820px 840px,rgba(6,3,18,.72),rgba(6,3,18,.45) 55%,rgba(6,3,18,0) 100%)}
+
+  /* header strip, just under the scorebug band */
+  .neon{position:absolute;left:70px;top:112px;font-family:"Neonderthaw",cursive;font-size:74px;line-height:1.1;white-space:nowrap;color:#fff;
+    text-shadow:0 0 5px #fff,0 0 12px var(--pk),0 0 26px var(--pk),0 0 52px var(--pk)}
+  .event{position:absolute;right:66px;top:134px;display:flex;align-items:baseline;gap:18px}
+  .event .t{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:40px;line-height:1;letter-spacing:.03em;text-transform:uppercase;
+    color:#fff;text-shadow:0 0 8px rgba(31,227,255,.9),0 0 20px rgba(31,227,255,.55)}
+  .event .s{font-size:14px;color:var(--mu)}
+  .event .s b{color:var(--tx);font-weight:700}
+
+  /* glass card */
+  .card{position:absolute;box-sizing:border-box;border-radius:22px;background:var(--glass);border:2px solid var(--c);
+    box-shadow:0 0 18px var(--g),inset 0 0 22px var(--gi),0 14px 40px rgba(0,0,0,.5)}
+  .card.a{--c:var(--cy);--g:rgba(31,227,255,.45);--gi:rgba(31,227,255,.14)}
+  .card.b{--c:var(--pk);--g:rgba(255,45,138,.45);--gi:rgba(255,45,138,.14)}
+
+  .group{padding:20px 30px 16px}
+  .ghead{display:flex;align-items:baseline;gap:18px;padding:0 0 12px;border-bottom:2px solid color-mix(in srgb,var(--c) 40%,transparent)}
+  .ghead .gn{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:44px;line-height:.9;letter-spacing:.04em;color:#fff;
+    text-shadow:0 0 10px var(--c),0 0 22px var(--g)}
+  .ghead .gs{font-size:15px;color:var(--c)}
+  .ghead .gr{margin-left:auto;font-size:14px;color:var(--mu)}
+
+  .cols,.row{display:grid;grid-template-columns:62px 1fr 112px 112px 92px;align-items:center}
+  .cols{height:36px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+  .cols span:nth-child(n+3),.row .v{text-align:center}
+  .row{position:relative;height:var(--rh,84px);border-top:1px solid rgba(246,242,255,.09)}
+  .row .rk{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:40px;line-height:1;color:rgba(246,242,255,.55);padding-left:4px}
+  .row .rk small{display:block;margin-top:2px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:11px;letter-spacing:.16em;color:var(--mu)}
+  .row .tm{min-width:0;padding-right:12px}
+  .row .nm{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:36px;line-height:1;letter-spacing:.03em;text-transform:uppercase;
+    color:#fff;white-space:nowrap;overflow:hidden}
+  .row .pl{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:17px;font-weight:500;color:var(--mu);white-space:nowrap;overflow:hidden}
+  .row .v{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:34px;line-height:1;color:var(--tx)}
+  .row .v.ser{font-weight:900;font-size:38px}
+  .row .v.dim{color:rgba(246,242,255,.72)}
+  .row .v.neg{color:var(--mu)}
+  .tag{display:inline-block;flex:none;padding:3px 8px 2px;border-radius:6px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:11px;
+    letter-spacing:.16em;text-transform:uppercase;line-height:1.2}
+  .tag.live{color:#fff;border:1px solid rgba(246,242,255,.35)}
+  .tag.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 6px #ff4d5e;margin-right:6px;vertical-align:1px}
+  .tag.adv{color:#1a1200;background:var(--au);box-shadow:0 0 10px rgba(255,226,74,.55)}
+  /* the advancing team: gold */
+  .row.adv{background:linear-gradient(90deg,rgba(255,226,74,.13),rgba(255,226,74,.02) 70%)}
+  .row.adv::before{content:"";position:absolute;left:-30px;top:10px;bottom:10px;width:5px;border-radius:0 3px 3px 0;background:var(--au);box-shadow:0 0 10px var(--au)}
+  .row.adv .rk,.row.adv .nm{color:var(--au);text-shadow:0 0 12px rgba(255,226,74,.5)}
+  .row.adv .v.ser{color:var(--au)}
+
+  svg.br{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
+
+  /* grand final */
+  .final{--c:var(--au);--g:rgba(255,226,74,.4);--gi:rgba(255,226,74,.1);padding:16px 30px 18px}
+  .final .fh{text-align:center;font-size:16px;color:var(--au);text-shadow:0 0 10px rgba(255,226,74,.5);margin-bottom:10px}
+  .slot{position:relative;display:grid;grid-template-columns:1fr 56px 74px;column-gap:12px;align-items:center;height:64px;padding-left:22px;
+    border-top:1px solid rgba(246,242,255,.09)}
+  .slot::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--s);box-shadow:0 0 8px var(--s)}
+  .slot.l{--s:var(--cy)} .slot.r{--s:var(--pk)}
+  .slot .nm{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:36px;line-height:1;letter-spacing:.03em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden}
+  .slot .nm.tbd{color:rgba(185,174,224,.75)}
+  .slot .nm.gold{color:var(--au);text-shadow:0 0 12px rgba(255,226,74,.5)}
+  .slot .sc{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:44px;line-height:1;text-align:center;color:var(--au)}
+  .slot .pips{display:flex;gap:7px;justify-content:flex-start}
+  .pip{width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(246,242,255,.3)}
+  .pip.on{background:var(--s);border-color:var(--s);box-shadow:0 0 6px var(--s)}
+
+  /* last result / up next */
+  .side{--c:rgba(185,174,224,.55);--g:rgba(138,79,255,.25);--gi:rgba(138,79,255,.12);padding:16px 26px}
+  .side .blk+.blk{margin-top:12px;padding-top:12px;border-top:1px solid rgba(246,242,255,.1)}
+  .side .k{font-size:13px;color:var(--mu);margin-bottom:6px}
+  .side .k b{color:var(--tx)}
+  .side .ln{display:flex;align-items:baseline;gap:12px;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:28px;
+    line-height:1.08;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+  .side .ln i{font-style:normal;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:12px;letter-spacing:.18em;color:var(--mu);width:34px;flex:none}
+  .side .ln .n{flex:1;min-width:0;overflow:hidden}
+  .side .ln .s{margin-left:auto;color:var(--au);font-weight:900}
+  .side .ln.lose{color:rgba(246,242,255,.6)}
+  .side .ln.lose .s{color:rgba(255,226,74,.55)}
+</style>
+</head>
+<body>
+<div class="overlay" id="ov">
+  <div class="pool"></div>
+  <div class="neon">Standings</div>
+  <div class="event"><div class="t" id="evt"></div><div class="s lbl" id="evs"></div></div>
+  <svg class="br" id="br"></svg>
+</div>
+<script src="config.js"></script>
+<script src="rl-data.js"></script>
+<script>
+(function(){
+  var ov=document.getElementById('ov');
+  var L=64,R=1856,TOP=204,GAP=48;
+  var PHASE={names:'Teams forming',checkin:'Check-in',seeded:'Teams locked',groups:'Group stage',final:'Grand final',done:'Final standings'};
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;}
+  function pips(n,w){var p=el('div','pips');for(var i=0;i<n;i++)p.appendChild(el('i','pip'+(i<w?' on':'')));return p;}
+
+  function build(D){
+    var rowsAll=D.standings||[];
+    function isTeam(name){return rowsAll.some(function(r){return r.team===name;});}
+    Array.prototype.slice.call(ov.querySelectorAll('.card')).forEach(function(c){c.remove();});
+    ov.classList.add('on');
+    document.getElementById('evt').textContent=D.event||'';
+    var evs=document.getElementById('evs');evs.textContent='';
+    evs.appendChild(document.createTextNode((PHASE[D.phase]||'')+(D.updated?' · updated ':'')));if(D.updated)evs.appendChild(el('b','',D.updated));
+
+    // groups, in order of first appearance; rows sorted by rank
+    var groups=[];rowsAll.forEach(function(r){if(groups.indexOf(r.group)<0)groups.push(r.group);});
+    if(!groups.length){document.getElementById('br').textContent='';return;}
+    var most=Math.max.apply(null,groups.map(function(g){return rowsAll.filter(function(r){return r.group===g;}).length;}));
+    ov.style.setProperty('--rh',(most<=2?100:most===3?92:80)+'px');   // fewer teams: roomier rows
+    var single=groups.length===1;
+    var w=single?1100:Math.floor((R-L-GAP*(groups.length-1))/groups.length),cards=[];
+    groups.forEach(function(g,gi){
+      var rows=rowsAll.filter(function(r){return r.group===g;}).sort(function(a,b){return a.rank-b.rank;});
+      var c=el('div','card group '+(gi%2?'b':'a'));c.style.left=(single?960-w/2:L+gi*(w+GAP))+'px';c.style.top=TOP+'px';c.style.width=w+'px';
+      var h=el('div','ghead');h.appendChild(el('div','gn','Group '+g));
+      var bo=(D.group_best_of||{})[g];if(bo)h.appendChild(el('div','gs lbl','BO'+bo+' series'));
+      h.appendChild(el('div','gr lbl',rows.length+' teams · '+(single?'top 2 to final':'winner to final')));c.appendChild(h);
+      var cols=el('div','cols');['#','Team','Series','Games','GD'].forEach(function(t){cols.appendChild(el('span','',t));});c.appendChild(cols);
+      rows.forEach(function(r){
+        var row=el('div','row'+(r.advances?' adv':''));
+        var rk=el('div','rk',r.rank);if(r.tied)rk.appendChild(el('small','','Tied'));row.appendChild(rk);
+        var tm=el('div','tm');tm.appendChild(el('div','nm',r.team));
+        var pl=el('div','pl');pl.appendChild(el('span','',r.players));
+        if(r.advances)pl.appendChild(el('span','tag adv','To grand final'));
+        else if((r.team===D.now_left||r.team===D.now_right)&&D.now_stage==='Group '+g&&(D.now_left_wins||D.now_right_wins||D.now_game>1||D.phase==='groups'))pl.appendChild(el('span','tag live','Live · '+D.now_series));
+        tm.appendChild(pl);row.appendChild(tm);
+        row.appendChild(el('div','v ser',r.series));
+        row.appendChild(el('div','v dim',r.games));
+        row.appendChild(el('div','v'+(/^-/.test(r.goal_diff)?' neg':''),r.goal_diff));
+        c.appendChild(row);
+      });
+      ov.appendChild(c);cards.push({el:c,adv:rows.some(function(r){return r.advances;}),gi:gi});
+      Array.prototype.forEach.call(c.querySelectorAll('.nm'),function(n){RL.fit(n,36,22);});
+      Array.prototype.forEach.call(c.querySelectorAll('.pl > span:first-child'),function(n){n.style.overflow='hidden';n.style.minWidth='0';});
+      Array.prototype.forEach.call(c.querySelectorAll('.pl'),function(n){RL.fit(n,17,12);});
+    });
+    // equal card heights
+    var hmax=Math.max.apply(null,cards.map(function(k){return k.el.offsetHeight;}));
+    cards.forEach(function(k){k.el.style.height=hmax+'px';});
+    // spread any spare height: a little above the cards, the rest into the bracket drop (the final card is about 220 tall)
+    var slack=Math.max(0,1040-(TOP+hmax+70+220)),top=TOP+Math.min(16,slack*.25);
+    cards.forEach(function(k){k.el.style.top=top+'px';});
+    var drop=Math.min(60,32+(slack-Math.min(16,slack*.25))*.3);
+    var bottom=top+hmax,joinY=bottom+drop,fTop=joinY+34;
+
+    // grand final card, centred under the join
+    var FW=760,f=el('div','card final');f.style.left=(960-FW/2)+'px';f.style.top=fTop+'px';f.style.width=FW+'px';
+    f.appendChild(el('div','fh lbl',(D.champion?'Champions: '+D.champion:'Grand final · BO'+(D.final_best_of||5))));
+    var need=Math.ceil((D.final_best_of||5)/2);
+    [['l',D.final_left,D.final_left_wins],['r',D.final_right,D.final_right_wins]].forEach(function(s){
+      var slot=el('div','slot '+s[0]),known=isTeam(s[1]);
+      var nm=el('div','nm'+(known?' gold':' tbd'),s[1]||'To be decided');slot.appendChild(nm);
+      slot.appendChild(el('div','sc',s[2]||0));slot.appendChild(pips(need,+s[2]||0));f.appendChild(slot);
+    });
+    ov.appendChild(f);
+    Array.prototype.forEach.call(f.querySelectorAll('.nm'),function(n){RL.fit(n,36,22);});
+
+    // last result / up next, bottom-left, level with the final
+    if(D.last_series||D.next_series){
+      var sd=el('div','card side');sd.style.left=L+'px';sd.style.top=fTop+'px';sd.style.width='440px';
+      if(D.last_series){
+        var b1=el('div','blk'),k1=el('div','k lbl');k1.appendChild(document.createTextNode('Last result · '));k1.appendChild(el('b','',D.last_series));b1.appendChild(k1);
+        var sc=String(D.last_score||'').split('-');
+        var w1=el('div','ln');w1.appendChild(el('i','','WIN'));w1.appendChild(el('span','n',D.last_winner));w1.appendChild(el('span','s',sc[0]));b1.appendChild(w1);
+        var l1=el('div','ln lose');l1.appendChild(el('i','',''));l1.appendChild(el('span','n',D.last_loser));l1.appendChild(el('span','s',sc[1]));b1.appendChild(l1);
+        sd.appendChild(b1);
+      }
+      if(D.next_series){
+        var b2=el('div','blk'),k2=el('div','k lbl');k2.appendChild(document.createTextNode('Up next · '));k2.appendChild(el('b','',D.next_series+' · BO'+D.next_best_of));b2.appendChild(k2);
+        var n1=el('div','ln');n1.appendChild(el('i','',''));n1.appendChild(el('span','n',D.next_left));b2.appendChild(n1);
+        var n2=el('div','ln');n2.appendChild(el('i','','VS'));n2.appendChild(el('span','n',D.next_right));b2.appendChild(n2);
+        sd.appendChild(b2);
+      }
+      ov.appendChild(sd);
+      Array.prototype.forEach.call(sd.querySelectorAll('.ln .n'),function(n){RL.fit(n,28,17);});
+    }
+
+    // bracket: from each group card's bottom centre down to the join, across, and down into the final
+    var svg=document.getElementById('br'),NS='http://www.w3.org/2000/svg';svg.textContent='';
+    function path(d,col,glow,dash){
+      var p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',col);
+      p.setAttribute('stroke-width','3');p.setAttribute('stroke-linejoin','round');p.setAttribute('stroke-linecap','round');
+      if(dash)p.setAttribute('stroke-dasharray','2 9');p.style.filter='drop-shadow(0 0 5px '+glow+')';svg.appendChild(p);
+    }
+    var anyAdv=cards.some(function(k){return k.adv;});
+    if(single){
+      path('M960 '+(bottom+2)+' V'+(fTop-2),anyAdv?'#ffe24a':'#1fe3ff',anyAdv?'rgba(255,226,74,.8)':'rgba(31,227,255,.7)',!anyAdv);
+    }else{
+      cards.forEach(function(k){
+        var x=k.el.offsetLeft+k.el.offsetWidth/2,col=k.adv?'#ffe24a':(k.gi%2?'#ff2d8a':'#1fe3ff');
+        var glow=k.adv?'rgba(255,226,74,.8)':(k.gi%2?'rgba(255,45,138,.7)':'rgba(31,227,255,.7)');
+        var tx=960+(x<960?-14:14);
+        path('M'+x+' '+(bottom+2)+' V'+(joinY-12)+' Q'+x+' '+joinY+' '+(x+(x<960?12:-12))+' '+joinY+' H'+tx,col,glow,!k.adv);
+      });
+      path('M946 '+joinY+' H974 M960 '+joinY+' V'+(fTop-2),anyAdv?'#ffe24a':'#b9aee0','rgba(255,226,74,.7)',false);
+      var dot=document.createElementNS(NS,'circle');dot.setAttribute('cx',960);dot.setAttribute('cy',joinY);dot.setAttribute('r',6);
+      dot.setAttribute('fill','#ffe24a');dot.style.filter='drop-shadow(0 0 6px #ffe24a)';svg.appendChild(dot);
+    }
+  }
+  RL.onData(build);
+})();
+</script>
+</body>
+</html>

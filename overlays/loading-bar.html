@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Loading bar</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  /* Page is canvas-width on purpose: browser source 1920 wide, Pos X = 0,
+     and everything is centred by construction. Height 300. */
+  .stage {
+    width: 1920px;
+    height: 300px;
+    position: relative;
+  }
+
+  /* Word block is 300 tall with the word centred inside it, so "Loading"
+     lands exactly where it did in the previous file. Keep your same Pos Y.
+     With the dots gone, the word is now genuinely centred on canvas. */
+  .line {
+    width: 1920px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-family: 'Bahnschrift SemiLight SemiCondensed', 'Bahnschrift', sans-serif;
+    font-variation-settings: 'wght' 300, 'wdth' 87.5;
+    font-weight: 300;
+    font-size: 192px;
+    line-height: 1;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  /* The bar. Colours pulled from the existing art rather than invented:
+     the chevron violet and the logo's hot pink.
+     `top` is the one number to change if you want it nearer or further. */
+  .track {
+    position: absolute;
+    left: 50%;
+    top: 268px;
+    transform: translateX(-50%);
+    width: 660px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.13);
+    overflow: hidden;
+  }
+  .fill {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 38%;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      rgba(139, 61, 255, 0)   0%,
+      #8b3dff                22%,
+      #ff2d95                58%,
+      #ff8ad4                84%,
+      rgba(255, 138, 212, 0) 100%
+    );
+    box-shadow: 0 0 18px rgba(255, 45, 149, 0.75);
+    animation: sweep 1.9s cubic-bezier(0.55, 0.1, 0.45, 0.9) infinite;
+  }
+
+  @keyframes sweep {
+    0%   { left: -38%; }
+    100% { left: 100%; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="line"><span class="word">Loading</span></div>
+    <div class="track"><div class="fill"></div></div>
+  </div>
+</body>
+</html>

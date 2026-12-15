@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HERA II announcements card</title>
+<!--
+  OBS browser source "BRS Announcements Card", 900x1000, transparent, inside Frame Engagement.
+  Built 2026-10-13 in HERA II's session, on the Director's word: one graphic that holds all announcements,
+  with a button to show it. It reads announcements.js beside this page every 2 s, the same way
+  lore-card.html reads lore.js, so editing that file updates the stream within 2 seconds.
+  - An entry with a qr is the featured block (QR code and short link); the rest are text lines.
+  - An entry past its "until" date (this computer's date) drops off by itself.
+  - The panel grows with the list and shrinks its type to stay inside the 1000 px.
+  Look follows the sign-up card and the lore card: Big Shoulders Display and Chakra Petch, cyan, pink, yellow on dark navy.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Chakra+Petch:wght@500;600;700&display=swap">
+<style>
+  html,body{margin:0;background:transparent;overflow:hidden}
+  .stage{position:relative;width:900px;height:1000px;font-family:"Chakra Petch","Segoe UI",sans-serif;color:#f6f2ff}
+  .card{position:absolute;left:24px;right:24px;top:24px;max-height:952px;box-sizing:border-box;padding:28px 38px 30px;
+    background:linear-gradient(160deg,rgba(14,22,52,.95),rgba(8,10,30,.92));border:3px solid #1fe3ff;border-radius:22px;
+    box-shadow:0 0 18px rgba(31,227,255,.55),inset 0 0 22px rgba(31,227,255,.14);--fs:30px}
+  .kicker{font-weight:700;font-size:20px;letter-spacing:.32em;color:#1fe3ff;text-shadow:0 0 8px rgba(31,227,255,.6)}
+  .title{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:68px;line-height:.95;letter-spacing:.02em;
+    color:#fff;text-shadow:0 0 8px #ff2d8a,0 0 22px #ff2d8a;margin:4px 0 18px}
+  .feat{display:flex;gap:24px;align-items:center;padding:18px 20px;border:3px solid #ff8a3d;border-radius:18px;
+    background:rgba(255,138,61,.07);box-shadow:0 0 14px rgba(255,138,61,.45);margin-bottom:18px}
+  .feat img{width:200px;height:200px;border-radius:12px;box-shadow:0 0 12px rgba(255,226,74,.6);flex:none;background:#fff}
+  .feat .h{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:calc(var(--fs) * 1.45);line-height:.95;color:#fff3e4}
+  .feat .l{font-size:calc(var(--fs) * .78);line-height:1.3;font-weight:600;margin-top:8px}
+  .feat .k{display:inline-block;margin-top:12px;padding:6px 12px;border:2px solid #ffe24a;border-radius:10px;
+    font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:calc(var(--fs) * .95);color:#ffe24a;
+    text-shadow:0 0 8px rgba(255,226,74,.6)}
+  .items{display:flex;flex-direction:column;gap:14px}
+  .item{border-left:6px solid #1fe3ff;padding:4px 0 4px 18px;box-shadow:-4px 0 10px -4px rgba(31,227,255,.7)}
+  .item:nth-child(even){border-left-color:#ff2d8a;box-shadow:-4px 0 10px -4px rgba(255,45,138,.7)}
+  .item .h{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:calc(var(--fs) * 1.2);line-height:1;color:#fff}
+  .item .l{font-size:var(--fs);line-height:1.25;font-weight:600;color:#ffe24a;margin-top:4px}
+  .foot{margin-top:20px;padding-top:12px;border-top:2px solid rgba(31,227,255,.3);font-size:22px;font-weight:600;color:rgba(246,242,255,.8)}
+  .foot b{color:#121212;background:#ffe24a;border-radius:8px;padding:1px 9px;font-weight:700}
+  #feat.two{display:flex;gap:16px;margin-bottom:18px}
+  #feat.two .feat{flex:1 1 0;min-width:0;flex-direction:column;gap:12px;text-align:center;margin-bottom:0;padding:14px 14px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card" id="card">
+    <div class="kicker">HOPPERPOT · RIGHT NOW</div>
+    <div class="title">ANNOUNCEMENTS</div>
+    <div class="hide" id="feat"></div>
+    <div class="items" id="items"></div>
+    <div class="foot hide" id="foot"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var cur=null,card=document.getElementById('card');
+  function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;}
+  function fit(){
+    var fs=30;card.style.setProperty('--fs',fs+'px');
+    while(card.scrollHeight>922&&fs>16){fs-=1;card.style.setProperty('--fs',fs+'px');}
+  }
+  function render(){
+    var A=window.ANNOUNCE||{},t=today();
+    var live=(Array.isArray(A.items)?A.items:[]).filter(function(x){return x&&x.title&&(!x.until||String(x.until)>=t);});
+    var key=JSON.stringify([live,A.footer]);
+    if(key===cur)return;cur=key;
+    var feat=document.getElementById('feat'),items=document.getElementById('items'),foot=document.getElementById('foot');
+    feat.textContent='';items.textContent='';
+    var fl=live.filter(function(x){return x.qr;});
+    feat.classList.toggle('hide',!fl.length);feat.classList.toggle('two',fl.length>1);
+    fl.forEach(function(f){
+      var blk=el('div','feat');
+      var img=el('img');img.src=f.qr;img.alt='';blk.appendChild(img);
+      var box=el('div');box.appendChild(el('div','h',f.title));
+      if(f.line)box.appendChild(el('div','l',f.line));
+      if(f.link)box.appendChild(el('div','k',f.link));
+      blk.appendChild(box);feat.appendChild(blk);
+    });
+    live.filter(function(x){return !x.qr;}).forEach(function(x){
+      var it=el('div','item');it.appendChild(el('div','h',x.title));if(x.line)it.appendChild(el('div','l',x.line));items.appendChild(it);
+    });
+    foot.textContent='';foot.classList.toggle('hide',!A.footer);
+    if(A.footer){var m=/(![a-z]+)/i.exec(A.footer);
+      if(m){foot.appendChild(document.createTextNode(A.footer.slice(0,m.index)));foot.appendChild(el('b','',m[1]));foot.appendChild(document.createTextNode(A.footer.slice(m.index+m[1].length)));}
+      else foot.textContent=A.footer;}
+    fit();
+  }
+  function poll(){
+    var s=document.createElement('script');s.src='announcements.js?t='+Date.now();
+    s.onload=function(){s.remove();render();};s.onerror=function(){s.remove();render();};
+    document.head.appendChild(s);
+  }
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){cur=null;render();});
+  poll();setInterval(poll,10000);
+  // the date can change while OBS is open: re-check once a minute
+  setInterval(function(){cur=null;render();},60000);
+})();
+</script>
+</body>
+</html>

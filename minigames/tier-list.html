@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tier List</title>
+<!--
+  OBS browser source, 1920x1080, in the Minigames scene. Run it with right-click, Interact (the Name Crown's way).
+  Keys:  R  type the items, one per line (Enter on an empty line, or Esc, closes it)
+         S A B C D F  put the item being placed into that tier      U or Backspace  undo the last placement
+         N  skip the current item to the back of the pool            H  hide or show the keys     X  clear the board (asks twice)
+         T  set the title (the accent, the subject)
+  Mouse: drag an item from the pool, or from one tier, onto another tier. Everything is kept in this browser's storage.
+  Built 2026-10-19, live, on the Director's "we're gonna do a 20 minute tier list ... do we have a set up for tier list".
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Chakra+Petch:wght@600;700&display=swap">
+<style>
+:root { --bg: #120d24; --surface: #1b1433; --line: #3a2b66; --fg: #f3eefc; --muted: #b2a6d4; --cyan: #46e2ea; --magenta: #ff4fa3;
+  --d: "Chakra Petch","Trebuchet MS",sans-serif; --b: "Barlow","Segoe UI",sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--b); }
+.frame { width: 1920px; height: 1080px; padding: 28px 40px 24px; display: grid; grid-template-columns: 1fr 420px; grid-template-rows: auto 1fr; gap: 16px 24px; }
+h1 { grid-column: 1 / -1; font-family: var(--d); font-size: 44px; margin: 0; line-height: 1.1; display: flex; align-items: baseline; gap: 18px; }
+h1 small { font-family: var(--b); font-weight: 500; font-size: 20px; color: var(--muted); }
+.tiers { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.tier { flex: 1; display: flex; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.tier .label { flex: 0 0 110px; display: flex; align-items: center; justify-content: center; font-family: var(--d); font-size: 56px; font-weight: 700; color: #120d24; }
+.tier .items { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 10px; overflow: hidden; }
+.tier.over { outline: 3px solid var(--cyan); outline-offset: -3px; }
+.item { background: #2a1f52; border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font-size: 24px; font-weight: 600; cursor: grab; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.item.dragging { opacity: .4; }
+.side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.now { background: var(--surface); border: 2px solid var(--cyan); border-radius: 8px; padding: 14px 18px; }
+.now .eyebrow { font-family: var(--d); font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); font-weight: 600; margin-bottom: 6px; }
+.now .name { font-family: var(--d); font-size: 40px; font-weight: 700; line-height: 1.1; word-break: break-word; }
+.now .hint { color: var(--muted); font-size: 17px; margin-top: 8px; }
+.pool { flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; }
+.pool h2 { font-family: var(--d); font-size: 18px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.pool .items { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; overflow: hidden; }
+.keys { color: var(--muted); font-size: 15px; line-height: 1.5; }
+.keys b { color: var(--fg); font-family: var(--d); }
+.keys.hidden { display: none; }
+#editor { position: absolute; inset: 0; background: rgba(12,6,34,.94); display: none; padding: 60px 120px; }
+#editor.show { display: block; }
+#editor input { display: block; width: 100%; margin-bottom: 14px; background: #0a0520; color: var(--fg); border: 2px solid var(--magenta); border-radius: 8px; padding: 12px 18px; font: 700 34px var(--d); }
+#editor textarea { width: 100%; height: 680px; background: #0a0520; color: var(--fg); border: 2px solid var(--cyan); border-radius: 8px; padding: 18px; font: 26px var(--b); }
+#editor p { color: var(--muted); font-size: 20px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <h1><span id="title">Tier List</span><small id="count"></small></h1>
+  <div class="tiers" id="tiers"></div>
+  <div class="side">
+    <div class="now"><div class="eyebrow">Placing</div><div class="name" id="nowName">—</div><div class="hint">Press S, A, B, C, D or F · N skips it · U undoes</div></div>
+    <div class="pool"><h2>Still to place</h2><div class="items" id="pool"></div></div>
+    <div class="keys" id="keys"><b>R</b> items · <b>T</b> title · <b>U</b> undo · <b>N</b> skip · <b>X</b> clear · <b>H</b> hide this · or drag with the mouse</div>
+  </div>
+</div>
+<div id="editor"><input id="ti" placeholder="Title (Enter moves to the items)"><textarea id="ta" placeholder="One item per line. Enter on an empty line, or Esc, when done."></textarea><p>Title above, one item per line below. Press Enter on an empty line, or Esc, when done.</p></div>
+<script>
+(function () {
+  var TIERS = [['S', '#ff4fa3'], ['A', '#ff7a59'], ['B', '#ffe24a'], ['C', '#2ed573'], ['D', '#46e2ea'], ['F', '#8a4fff']];
+  var KEY = 'hera-ii-tier-list';
+  var st = { title: 'Tier List', pool: [], tiers: {}, history: [] };
+  try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.tiers) st = s; } catch (e) {}
+  TIERS.forEach(function (t) { st.tiers[t[0]] = st.tiers[t[0]] || []; });
+  var q = new URLSearchParams(location.search); if (q.get('title')) st.title = q.get('title');
+  if (q.get('items')) { st.pool = q.get('items').split('|').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function render() {
+    document.getElementById('title').textContent = st.title;
+    var placed = 0; TIERS.forEach(function (t) { placed += st.tiers[t[0]].length; });
+    document.getElementById('count').textContent = placed + ' placed · ' + st.pool.length + ' to go';
+    var tiers = document.getElementById('tiers'); tiers.innerHTML = '';
+    TIERS.forEach(function (t) {
+      var row = el('div', 'tier'); row.dataset.tier = t[0];
+      var lab = el('div', 'label', t[0]); lab.style.background = t[1]; row.appendChild(lab);
+      var items = el('div', 'items'); st.tiers[t[0]].forEach(function (name) { items.appendChild(itemEl(name, t[0])); }); row.appendChild(items);
+      row.addEventListener('dragover', function (e) { e.preventDefault(); row.classList.add('over'); });
+      row.addEventListener('dragleave', function () { row.classList.remove('over'); });
+      row.addEventListener('drop', function (e) { e.preventDefault(); row.classList.remove('over'); var name = e.dataTransfer.getData('text/plain'); if (name) move(name, t[0]); });
+      tiers.appendChild(row);
+    });
+    document.getElementById('nowName').textContent = st.pool[0] || (placed ? 'All placed' : 'Press R to type the items');
+    var pool = document.getElementById('pool'); pool.innerHTML = ''; st.pool.slice(1).forEach(function (name) { pool.appendChild(itemEl(name, null)); });
+  }
+  function itemEl(name, from) { var e = el('div', 'item', name); e.draggable = true; e.addEventListener('dragstart', function (ev) { ev.dataTransfer.setData('text/plain', name); e.classList.add('dragging'); }); e.addEventListener('dragend', function () { e.classList.remove('dragging'); }); return e; }
+  function remove(name) { var i = st.pool.indexOf(name); if (i >= 0) { st.pool.splice(i, 1); return 'pool'; } for (var t in st.tiers) { var j = st.tiers[t].indexOf(name); if (j >= 0) { st.tiers[t].splice(j, 1); return t; } } return null; }
+  function move(name, tier) { var from = remove(name); if (from === null) return; st.history.push({ name: name, from: from }); st.tiers[tier].push(name); save(); render(); }
+  function place(tier) { if (!st.pool.length) return; move(st.pool[0], tier); }
+  function undo() { var h = st.history.pop(); if (!h) return; remove(h.name); if (h.from === 'pool') st.pool.unshift(h.name); else st.tiers[h.from].push(h.name); save(); render(); }
+  function skip() { if (st.pool.length > 1) { st.pool.push(st.pool.shift()); save(); render(); } }
+  var editor = document.getElementById('editor'), ta = document.getElementById('ta'), ti = document.getElementById('ti');
+  function openEditor(titleFirst) { ta.value = st.pool.join('\n'); ti.value = st.title; editor.classList.add('show'); (titleFirst ? ti : ta).focus(); }
+  function closeEditor() { st.pool = ta.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (ti.value.trim()) st.title = ti.value.trim(); editor.classList.remove('show'); save(); render(); }
+  ti.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ta.focus(); } else if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } });
+  ta.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeEditor(); } else if (e.key === 'Enter') { var lines = ta.value.split('\n'); if (lines[lines.length - 1].trim() === '' && ta.selectionStart === ta.value.length) { e.preventDefault(); closeEditor(); } } });
+  var clearArmed = false;
+  document.addEventListener('keydown', function (e) {
+    if (editor.classList.contains('show')) return;
+    var k = e.key.toUpperCase();
+    if (['S', 'A', 'B', 'C', 'D', 'F'].indexOf(k) >= 0) place(k);
+    else if (k === 'U' || e.key === 'Backspace') undo();
+    else if (k === 'N') skip();
+    else if (k === 'R') openEditor(false);
+    else if (k === 'H') document.getElementById('keys').classList.toggle('hidden');
+    else if (k === 'T') openEditor(true);
+    else if (k === 'X') { if (!clearArmed) { clearArmed = true; setTimeout(function () { clearArmed = false; }, 3000); return; } st = { title: st.title, pool: [], tiers: {}, history: [] }; TIERS.forEach(function (t) { st.tiers[t[0]] = []; }); save(); render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

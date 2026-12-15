@@ -1,0 +1,94 @@
+<meta charset="UTF-8">
+<title>Playbook Rail</title>
+<style>
+  :root{
+    --ink2:#150C2B;
+    --line:#2A1B52;
+    --chalk:#F2ECFF;
+    --dim:#A99CC9;
+    --faint:#6B5E93;
+    --magenta:#FF2E88;
+    --cyan:#22D3EE;
+    --display:"Bahnschrift SemiBold Condensed","Bahnschrift","DIN Alternate","Oswald","Arial Narrow",sans-serif;
+    --body:"Bahnschrift Light","Bahnschrift","Segoe UI",system-ui,sans-serif;
+    --mono:"Cascadia Mono","Consolas",ui-monospace,monospace;
+  }
+
+  /* ============================================================
+     THE ONE KNOB. Bigger first number = bigger everything.
+     Too small on stream? Raise 22px. Too big? Lower it.
+     ============================================================ */
+  html{font-size:clamp(22px,4.4vmin,46px)}
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:transparent;overflow:hidden}
+  body{
+    font-family:var(--body);color:var(--chalk);
+    display:flex;flex-direction:column;
+    padding:.5rem;
+    background:rgba(11,7,22,.78);
+    border:2px solid var(--line);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .hd{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:.6rem;flex-wrap:wrap;
+    padding-bottom:.32rem;margin-bottom:.42rem;
+    border-bottom:2px solid var(--line);flex:0 0 auto;
+  }
+  .hd .t{font-family:var(--display);text-transform:uppercase;letter-spacing:.04em;
+    font-size:2.15rem;line-height:1}
+  .hd .s{font-family:var(--mono);letter-spacing:.14em;color:var(--dim);
+    font-size:.82rem;text-transform:uppercase;white-space:nowrap}
+
+  .grid{
+    flex:1 1 auto;min-height:0;display:grid;gap:.28rem;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));
+    align-content:stretch;
+  }
+
+  .mv{
+    display:flex;align-items:center;gap:.5rem;
+    padding:.3rem .45rem;
+    background:var(--ink2);border-left:.28rem solid var(--magenta);min-width:0;
+  }
+  .mv.contested{border-left-color:var(--cyan)}
+
+  .num{
+    flex:0 0 auto;display:grid;place-items:center;
+    width:1.85rem;height:1.85rem;
+    background:var(--magenta);color:#12000A;
+    font-family:var(--mono);font-weight:700;font-size:1.05rem;
+  }
+  .mv.contested .num{background:var(--cyan);color:#04121A}
+
+  .tx{min-width:0}
+  .nm{font-family:var(--display);text-transform:uppercase;
+    font-size:1.5rem;line-height:1.02;overflow-wrap:break-word}
+  .tl{color:var(--dim);font-size:.92rem;line-height:1.14;
+    margin-top:.08em;overflow-wrap:break-word}
+
+  .ft{flex:0 0 auto;margin-top:.42rem;padding-top:.32rem;
+    border-top:2px solid var(--line);
+    font-family:var(--mono);letter-spacing:.1em;color:var(--faint);
+    font-size:.85rem;text-transform:uppercase;text-align:center}
+</style>
+
+<div class="hd">
+  <div class="t">The Playbook</div>
+  <div class="s">Type the number</div>
+</div>
+
+<div class="grid">
+  <div class="mv"><div class="num">1</div><div class="tx"><div class="nm">Capture the Refs</div><div class="tl">Courts, press, election officials</div></div></div>
+  <div class="mv"><div class="num">2</div><div class="tx"><div class="nm">Rewrite the Rulebook</div><div class="tl">Change the rules, legally</div></div></div>
+  <div class="mv"><div class="num">3</div><div class="tx"><div class="nm">Discredit the Count</div><div class="tl">Cry fraud before the vote</div></div></div>
+  <div class="mv"><div class="num">4</div><div class="tx"><div class="nm">Manufacture the Enemy</div><div class="tl">Name an internal threat</div></div></div>
+  <div class="mv"><div class="num">5</div><div class="tx"><div class="nm">Flood the Zone</div><div class="tl">Drown truth in noise</div></div></div>
+  <div class="mv"><div class="num">6</div><div class="tx"><div class="nm">Normalize the Exception</div><div class="tl">Temporary becomes permanent</div></div></div>
+  <div class="mv"><div class="num">7</div><div class="tx"><div class="nm">Reward Loyalty</div><div class="tl">Purge pros, install cronies</div></div></div>
+  <div class="mv contested"><div class="num">8</div><div class="tx"><div class="nm">No Move / Contested</div><div class="tl">Normal friction, not a move</div></div></div>
+</div>
+
+<div class="ft">Not everything is a move</div>

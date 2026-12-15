@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tournament break screen</title>
+<!--
+  Tournament break screen (Synthwave Arcade, toned down toward the glass standings). Built 2026-12-04 for the
+  HCS Winter Major; register section 43.
+  OBS: browser source "BRS Tournament Break", local file, 1920x1080, full screen in the scene "Break (Tournament)".
+  Opaque page: nothing shows behind it. Group high-score tables built from the standings rows (2, 3 or 4 teams
+  a group, one or two groups), neon lines to the GRAND FINAL cabinet, and a rail with the series in play, the
+  last result, the next series, and the break message (the "message" field of overlay.json; "Back soon" when empty).
+  Data: overlay.json through rl-data.js.
+-->
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b0520}
+:root{
+  --pink:#ff2d8a; --cyan:#1fe3ff; --gold:#ffe24a; --text:#f6f2ff; --mu:#b9aee0;
+  --ink:#0b0520; --ink2:#150a38; --chev:#6a2bd6; --p2:#ff8a6b;
+  --glass:linear-gradient(160deg,rgba(23,12,61,.94),rgba(10,5,28,.92));
+  --bar:linear-gradient(90deg,#1c0a45,#34106e 45%,#5a1560);
+}
+*{box-sizing:border-box}
+.ov{position:absolute;z-index:10;font-family:"Chakra Petch",sans-serif;color:var(--text)}
+.big{font-family:"Big Shoulders Display",Impact,sans-serif;text-transform:uppercase}
+
+/* the channel's city, dimmed and a little desaturated, under faint scanlines */
+.bg{position:absolute;inset:0;background:url("assets/city-bg.png") center/1920px 1080px;filter:saturate(.72) brightness(.82)}
+.bg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,5,32,.78),rgba(24,8,58,.62) 45%,rgba(40,6,56,.55) 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px)}
+
+/* chevron speed stripes (from the wordmark) */
+.chev{display:inline-flex;align-items:center;gap:4px;height:100%;flex:none}
+.chev b{display:block;width:6px;background:var(--chev);box-shadow:0 0 6px rgba(106,43,214,.7)}
+.chev b:nth-child(1){height:18%}.chev b:nth-child(2){height:34%}.chev b:nth-child(3){height:50%}.chev b:nth-child(4){height:66%}.chev b:nth-child(5){height:82%}.chev b:nth-child(6){height:98%}
+.chev.r{flex-direction:row-reverse}
+.chev.sm{gap:3px}.chev.sm b{width:4px}
+
+/* wordmark-style pixel text, softened: magenta fill, ink stroke, short extrusion, faint cyan rim */
+.px3d{
+  font-family:"Silkscreen",monospace;font-weight:700;color:#f06ac8;line-height:1;white-space:nowrap;
+  -webkit-text-stroke:6px var(--ink);paint-order:stroke fill;
+  text-shadow:2px 2px 0 #a8145f,4px 4px 0 var(--ink);
+  filter:drop-shadow(0 0 5px rgba(31,227,255,.4));
+}
+
+/* ---------- headers ---------- */
+.hdrL{left:36px;top:26px;width:604px;height:84px;display:flex;align-items:center;gap:16px}
+.hdrL .t{display:flex;flex-direction:column;gap:9px;min-width:0}
+.hdrL .px3d{font-size:40px;display:block;max-width:520px;overflow:hidden}
+.hdrL .sub{font:700 15px/1 "Chakra Petch";letter-spacing:.28em;color:var(--cyan);text-transform:uppercase}
+.hdrR{left:1290px;top:26px;width:594px;height:84px;display:flex;align-items:center;justify-content:flex-end;gap:16px;text-align:right}
+.hdrR .t{display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.hdrR .px3d{font-size:40px}
+.hdrR .sub{font:700 15px/1 "Chakra Petch";letter-spacing:.2em;color:var(--mu);text-transform:uppercase}
+.hdrR .sub b{color:var(--text)}
+
+/* ---------- break message, top centre ---------- */
+.msg{left:672px;top:22px;width:576px;height:92px;border-radius:18px;background:var(--glass);border:2px solid var(--gold);
+  box-shadow:0 0 16px rgba(255,226,74,.3),inset 0 0 20px rgba(255,226,74,.08);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 22px;text-align:center}
+.msg .k{font:700 12px/1 "Silkscreen";letter-spacing:.14em;color:var(--gold)}
+.msg .m{font-weight:600;font-size:23px;line-height:1.12;color:#fff;max-height:52px;overflow:hidden;text-wrap:balance}
+
+/* ---------- group high-score tables ---------- */
+.groups{left:36px;top:136px;width:780px;height:908px;display:flex;flex-direction:column;justify-content:space-evenly}
+.grp{position:relative;border-radius:18px;background:var(--glass);border:2px solid var(--c);
+  box-shadow:0 0 16px var(--g),inset 0 0 22px var(--gi),0 12px 34px rgba(0,0,0,.45)}
+.grp.a{--c:var(--cyan);--g:rgba(31,227,255,.32);--gi:rgba(31,227,255,.10)}
+.grp.b{--c:var(--pink);--g:rgba(255,45,138,.32);--gi:rgba(255,45,138,.10)}
+.gh{height:50px;display:flex;align-items:center;gap:14px;padding:0 14px 0 12px;border-radius:16px 16px 0 0;
+  background:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px) 0 0/7px 7px,var(--bar);
+  border-bottom:2px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.gh .chev{height:32px}
+.gh .gt{font-size:27px;-webkit-text-stroke:5px var(--ink);text-shadow:2px 2px 0 #a8145f,3px 3px 0 var(--ink)}
+.gh .gi{margin-left:auto;display:flex;gap:6px}
+.chip{font:700 13px/1 "Chakra Petch";letter-spacing:.14em;text-transform:uppercase;padding:6px 9px 5px;border-radius:6px;background:rgba(11,5,32,.8);color:var(--cyan);border:1px solid rgba(31,227,255,.5);white-space:nowrap}
+.chip.g{color:var(--gold);border-color:rgba(255,226,74,.5)}
+.cols,.tr{display:grid;grid-template-columns:92px 1fr 86px 86px 74px;align-items:center}
+.cols{height:28px;padding-right:8px;font:700 12px/1 "Silkscreen";letter-spacing:.08em;color:rgba(185,174,224,.9)}
+.cols span{text-align:center}.cols span:nth-child(2){text-align:left;padding-left:14px}
+.tr{position:relative;height:68px;padding-right:8px;border-top:1px solid rgba(246,242,255,.09)}
+.tr:last-child{border-radius:0 0 16px 16px}
+.tr .rk{height:100%;display:grid;place-items:center;font:700 21px/1 "Silkscreen";color:rgba(246,242,255,.6);position:relative}
+.tr.r1 .rk{color:var(--text)}
+.tr .rk .tie{position:absolute;bottom:6px;font:700 10px/1 "Chakra Petch";letter-spacing:.16em;color:var(--ink);background:var(--mu);padding:2px 5px;border-radius:3px}
+.tr .tm{min-width:0;padding:0 10px 0 14px;display:flex;flex-direction:column;gap:4px}
+.tr .tn{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:30px;line-height:1;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;color:#fff}
+.tr .pl{font-family:"Rubik",sans-serif;font-weight:500;font-size:15px;line-height:1.1;color:var(--mu);white-space:nowrap;overflow:hidden}
+.tr .pl i{font-style:normal;color:color-mix(in srgb,var(--c) 80%,#fff);padding:0 5px}
+.tr .n{text-align:center;font:800 31px/1 "Big Shoulders Display";color:rgba(246,242,255,.78)}
+.tr .n.ser{font-weight:900;font-size:34px;color:var(--text)}
+.tr .n.neg{color:var(--mu)}
+/* the advancing team lights up gold, the same way the in-game standings do */
+.tr.adv{background:linear-gradient(90deg,rgba(255,226,74,.16),rgba(255,226,74,.03) 75%);box-shadow:inset 4px 0 0 var(--gold)}
+.tr.adv .rk,.tr.adv .tn,.tr.adv .n.ser{color:var(--gold);text-shadow:0 0 12px rgba(255,226,74,.45)}
+.tr .badge{position:absolute;left:calc(100% + 18px);top:8px;font:700 11px/1 "Silkscreen";letter-spacing:.06em;color:#1a1200;background:var(--gold);padding:4px 7px;border-radius:4px;box-shadow:0 0 10px rgba(255,226,74,.55);white-space:nowrap}
+
+/* ---------- bracket lines ---------- */
+svg.br{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:9;overflow:visible;pointer-events:none}
+
+/* ---------- GRAND FINAL arcade cabinet ---------- */
+.cab{left:1010px;width:528px;display:flex;flex-direction:column;align-items:stretch}
+.cab .marq{position:relative;height:112px;border-radius:18px;padding:5px;background:var(--ink);border:2px solid var(--cyan);
+  box-shadow:0 0 22px rgba(31,227,255,.3),0 12px 30px rgba(0,0,0,.45)}
+.cab .marq .in{height:100%;display:flex;align-items:center;justify-content:center;gap:16px;border-radius:12px;
+  background:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.8px) 0 0/7px 7px,linear-gradient(180deg,#3a1080,#5e1560)}
+.cab .marq .chev{height:64px}
+.cab .marq .px3d{font-size:41px;-webkit-text-stroke:7px var(--ink)}
+.cab .body{margin:0 22px;background:linear-gradient(180deg,#170a36,#0d0522);padding:20px 22px 18px;
+  border-left:5px solid #2c1060;border-right:5px solid #2c1060;box-shadow:inset 0 0 0 1px rgba(255,45,138,.3)}
+.screen{position:relative;border-radius:18px;padding:16px 14px 16px;background:radial-gradient(ellipse at 50% 40%,#221050,#0a0420 75%);
+  box-shadow:0 0 0 3px var(--ink),0 0 0 5px rgba(31,227,255,.8),0 0 20px rgba(31,227,255,.3),inset 0 0 40px rgba(0,0,0,.8);overflow:hidden}
+.screen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px);pointer-events:none}
+.screen .bo{text-align:center;margin-bottom:13px;font:700 15px/1 "Silkscreen";color:var(--gold);letter-spacing:.08em}
+.slot{position:relative;display:flex;align-items:center;height:84px;border-radius:10px;overflow:hidden;background:var(--ink2);border:2px solid rgba(138,79,255,.5)}
+.slot .tg{width:46px;height:100%;display:grid;place-items:center;font:700 18px/1 "Silkscreen";color:var(--ink);flex:none}
+.slot.s1 .tg{background:var(--cyan)}.slot.s2 .tg{background:var(--pink)}
+.slot .who{flex:1;min-width:0;padding:0 12px 0 14px;display:flex;flex-direction:column;gap:5px}
+.slot .tn{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:30px;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;letter-spacing:.03em}
+.slot .pl{font-family:"Rubik",sans-serif;font-weight:500;font-size:15px;line-height:1.1;color:var(--mu);white-space:nowrap;overflow:hidden}
+.slot .pl i{font-style:normal;color:var(--pink);padding:0 5px}
+.slot .sc{width:58px;height:100%;flex:none;display:grid;place-items:center;background:var(--ink);font:900 46px/1 "Big Shoulders Display";color:rgba(246,242,255,.45);border-left:2px solid rgba(138,79,255,.5)}
+.slot.pending{border-style:dashed}
+.slot.pending .tg{opacity:.5}
+.slot.pending .tn{color:rgba(185,174,224,.75)}
+.slot.pending .pl{color:rgba(31,227,255,.75);font-family:"Silkscreen";font-size:12px;letter-spacing:.04em}
+.slot.lit{border-color:var(--gold);background:linear-gradient(90deg,rgba(255,226,74,.18),rgba(255,226,74,.04));box-shadow:0 0 18px rgba(255,226,74,.35)}
+.slot.lit .tn{color:var(--gold);text-shadow:0 0 12px rgba(255,226,74,.45)}
+.slot.lit .sc{color:var(--gold);border-left-color:rgba(255,226,74,.6)}
+.vs{text-align:center;margin:9px 0;font:700 24px/1 "Silkscreen";color:var(--cyan);text-shadow:0 0 8px rgba(31,227,255,.6)}
+.panel{margin:0 6px;height:86px;position:relative;background:linear-gradient(180deg,#3a1080,#1f0a4a);clip-path:polygon(0 0,100% 0,96% 100%,4% 100%);
+  display:flex;align-items:center;justify-content:space-between;padding:0 54px;border-top:3px solid rgba(255,45,138,.8)}
+.panel::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px) 0 0/7px 7px}
+.stick{position:relative;width:54px;height:54px}
+.stick::before{content:"";position:absolute;left:21px;top:6px;width:12px;height:34px;background:#222;border-radius:4px}
+.stick::after{content:"";position:absolute;left:11px;top:-6px;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f79cc8,#e23684 60%,#7a0a44);box-shadow:0 0 10px rgba(255,45,138,.5)}
+.btns{display:flex;gap:14px;position:relative}
+.btns i{width:28px;height:28px;border-radius:50%;opacity:.9;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35),0 0 8px currentColor}
+.coin{position:relative;text-align:center;font:700 15px/1.4 "Silkscreen";color:var(--gold);text-shadow:0 0 6px rgba(255,226,74,.5)}
+.coin small{display:block;font-size:11px;color:var(--mu);text-shadow:none}
+.cab .base{margin:0 34px;height:20px;border-radius:0 0 10px 10px;background:linear-gradient(180deg,#1f0a4a,#12052c);border-bottom:3px solid rgba(255,45,138,.8);box-shadow:0 10px 26px rgba(255,45,138,.22)}
+
+/* ---------- right rail: now / last / next ---------- */
+.rail{left:1580px;top:136px;width:304px;height:908px;display:flex;flex-direction:column;justify-content:center;gap:34px}
+.box{border-radius:16px;overflow:hidden;background:var(--glass);border:2px solid rgba(185,174,224,.5);box-shadow:0 0 14px rgba(138,79,255,.22),inset 0 0 18px rgba(138,79,255,.10)}
+.box .bh{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--bar);border-bottom:1px solid rgba(185,174,224,.35);font:700 14px/1 "Silkscreen";letter-spacing:.04em}
+.box .bh .chev{height:18px}
+.box .bh em{margin-left:auto;font:700 12px/1 "Chakra Petch";font-style:normal;letter-spacing:.14em;color:var(--gold)}
+.box .bb{padding:13px 14px 15px;display:flex;flex-direction:column;gap:8px}
+.ln{display:flex;align-items:center;gap:9px}
+.ln .nm{flex:1;min-width:0;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:24px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;letter-spacing:.03em}
+.ln .v{font:900 30px/1 "Big Shoulders Display";color:rgba(246,242,255,.5);width:24px;text-align:right;flex:none}
+.ln.win .v{color:var(--gold)}
+.ln.lose .nm{color:rgba(246,242,255,.6)}
+.ln .dot{width:8px;height:8px;border-radius:2px;flex:none}
+.ln.c .dot{background:var(--cyan)}.ln.o .dot{background:var(--pink)}
+.mid{font:700 12px/1 "Silkscreen";color:var(--cyan);letter-spacing:.08em;padding-left:17px}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 6px #ff4d5e;margin-right:2px}
+</style></head>
+<body>
+<div class="bg"></div>
+<div class="ov hdrL" id="hdrL"></div>
+<div class="ov msg" id="msg"></div>
+<div class="ov hdrR" id="hdrR"></div>
+<div class="ov groups" id="groups"></div>
+<div class="ov cab" id="cab"></div>
+<div class="ov rail" id="rail"></div>
+<svg class="br" id="br"></svg>
+<script src="config.js"></script>
+<script src="rl-data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = RL.esc;
+const chev = (dir, n = 6, cls = "") => `<span class="chev ${dir} ${cls}">${"<b></b>".repeat(n)}</span>`;
+const ord = r => ({1: "1ST", 2: "2ND", 3: "3RD"}[r] || esc(r) + "TH");
+const players = p => esc(p).split(" + ").join("<i>+</i>");
+const PHASE = {names: "Teams forming", checkin: "Check-in", seeded: "Teams locked", groups: "Group stage", final: "Grand final", done: "Final standings"};
+
+function render(d) {
+  const st = d.standings || [];
+  // headers and the break message
+  $("hdrL").innerHTML = `${chev("l")}<div class="t"><span class="px3d">${esc(d.event).toUpperCase()}</span><span class="sub">hopperpot presents</span></div>`;
+  $("hdrR").innerHTML = `<div class="t"><span class="px3d">HIGH SCORES</span><span class="sub">${esc(PHASE[d.phase] || "")}${d.updated ? ` &middot; updated <b>${esc(d.updated)}</b>` : ""}</span></div>${chev("r")}`;
+  $("msg").innerHTML = `<span class="k">BREAK</span><span class="m">${esc(String(d.message || "").trim() || "Back soon")}</span>`;
+
+  // group tables, built from whatever rows the data has
+  const groups = {};
+  st.forEach(r => (groups[r.group] ??= []).push(r));
+  const keys = Object.keys(groups).sort();
+  const single = keys.length === 1;
+  $("groups").innerHTML = keys.map((g, gi) => {
+    const rows = groups[g].sort((a, b) => a.rank - b.rank);
+    const bo = (d.group_best_of || {})[g];
+    const done = rows.some(r => r.advances);
+    return `<section class="grp ${gi % 2 ? "b" : "a"}" data-g="${esc(g)}">
+      <div class="gh">${chev("l", 5)}<span class="px3d gt">GROUP ${esc(g)}</span>
+        <span class="gi">${bo ? `<span class="chip">BO${esc(bo)} series</span>` : ""}<span class="chip g">${done ? (single ? "Finalists decided" : "Winner decided") : (single ? "Top 2 to final" : "Winner to final")}</span></span></div>
+      <div class="cols"><span>RANK</span><span>TEAM</span><span>SERIES</span><span>GAMES</span><span>GD</span></div>
+      ${rows.map((r, i) => {
+        const gd = String(r.goal_diff ?? "");
+        return `<div class="tr r${esc(r.rank)}${r.advances ? " adv" : ""}" data-i="${i}">
+          <div class="rk">${ord(r.rank)}${r.tied ? `<span class="tie">TIE</span>` : ""}</div>
+          <div class="tm"><div class="tn">${esc(r.team)}</div><div class="pl">${players(r.players)}</div></div>
+          <div class="n ser">${esc(r.series)}</div>
+          <div class="n">${esc(r.games)}</div>
+          <div class="n ${gd.startsWith("-") ? "neg" : ""}">${esc(gd)}</div>
+          ${r.advances ? `<span class="badge">ADVANCES</span>` : ""}
+        </div>`;
+      }).join("")}
+    </section>`;
+  }).join("");
+
+  // grand final cabinet
+  const byTeam = Object.fromEntries(st.map(r => [r.team, r]));
+  const slot = (cls, tag, name, wins) => {
+    const t = byTeam[name];
+    return `<div class="slot ${cls} ${t ? "lit" : "pending"}">
+      <div class="tg">${tag}</div>
+      <div class="who"><div class="tn">${esc(name || "To be decided")}</div><div class="pl">${t ? players(t.players) : "AWAITING CHALLENGER"}</div></div>
+      <div class="sc">${esc(wins || 0)}</div></div>`;
+  };
+  const bo5 = Number(d.final_best_of) || 5, need = Math.floor(bo5 / 2) + 1;
+  $("cab").innerHTML = `
+    <div class="marq"><div class="in">${chev("l", 5, "sm")}<span class="px3d">GRAND FINAL</span>${chev("r", 5, "sm")}</div></div>
+    <div class="body"><div class="screen">
+      <div class="bo">${d.champion ? "CHAMPIONS: " + esc(d.champion).toUpperCase() : `BEST OF ${bo5} &middot; FIRST TO ${need}`}</div>
+      ${slot("s1", "P1", d.final_left, d.final_left_wins)}
+      <div class="vs">VS</div>
+      ${slot("s2", "P2", d.final_right, d.final_right_wins)}
+    </div></div>
+    <div class="panel"><div class="stick"></div>
+      <div class="coin">INSERT COIN<small>to continue</small></div>
+      <div class="btns"><i style="background:#1fe3ff;color:#1fe3ff"></i><i style="background:#ff2d8a;color:#ff2d8a"></i><i style="background:#ffe24a;color:#ffe24a"></i></div></div>
+    <div class="base"></div>`;
+
+  // right rail: series in play / last result / up next
+  const [lw, ll] = String(d.last_score || "").split("-");
+  const started = Number(d.now_left_wins) + Number(d.now_right_wins) > 0 || Number(d.now_game) > 1;
+  let rail = "";
+  if (d.now_series) rail += `
+    <div class="box"><div class="bh">${started ? `<span class="live"></span>NOW PLAYING` : `${chev("l", 4, "sm")}ON DECK`}<em>${esc(d.now_series)} &middot; G${esc(d.now_game)}</em></div><div class="bb">
+      <div class="ln c ${d.now_left_wins > d.now_right_wins ? "win" : ""}"><span class="dot"></span><span class="nm">${esc(d.now_left)}</span><span class="v">${esc(d.now_left_wins)}</span></div>
+      <div class="ln o ${d.now_right_wins > d.now_left_wins ? "win" : ""}"><span class="dot"></span><span class="nm">${esc(d.now_right)}</span><span class="v">${esc(d.now_right_wins)}</span></div>
+      <div class="mid">${esc(d.now_stage).toUpperCase()} &middot; BO${esc(d.now_best_of)}</div></div></div>`;
+  if (d.last_series) rail += `
+    <div class="box"><div class="bh">${chev("l", 4, "sm")}LAST RESULT<em>${esc(d.last_series)}</em></div><div class="bb">
+      <div class="ln win"><span class="nm">${esc(d.last_winner)}</span><span class="v">${esc(lw)}</span></div>
+      <div class="ln lose"><span class="nm">${esc(d.last_loser)}</span><span class="v">${esc(ll)}</span></div></div></div>`;
+  if (d.next_series) rail += `
+    <div class="box"><div class="bh">${chev("l", 4, "sm")}UP NEXT<em>${esc(d.next_series)} &middot; BO${esc(d.next_best_of)}</em></div><div class="bb">
+      <div class="ln c"><span class="dot"></span><span class="nm">${esc(d.next_left)}</span></div>
+      <div class="mid">VS</div>
+      <div class="ln o"><span class="dot"></span><span class="nm">${esc(d.next_right)}</span></div></div></div>`;
+  $("rail").innerHTML = rail;
+
+  // fit long names (no ellipsis, shrink only if needed)
+  document.querySelectorAll(".tr .tn, .slot .tn").forEach(e => RL.fit(e, 30, 18));
+  document.querySelectorAll(".tr .pl, .slot .pl").forEach(e => RL.fit(e, 15, 11));
+  document.querySelectorAll(".ln .nm").forEach(e => RL.fit(e, 24, 14));
+  document.querySelectorAll(".hdrL .px3d").forEach(e => RL.fit(e, 40, 22));
+  const m = $("msg").querySelector(".m");
+  let fs = 23; m.style.fontSize = fs + "px";
+  while (m.scrollHeight > m.clientHeight + 1 && fs > 13) { fs -= 0.5; m.style.fontSize = fs + "px"; }
+
+  layoutBracket(keys, single);
+}
+
+// Centre the cabinet between the finalists' rows, then draw neon lines from each to its final slot.
+function layoutBracket(keys, single) {
+  const cab = $("cab"), svg = $("br");
+  // two groups: each group's first row; one group (top 2 go through): its first two rows
+  const leaders = (single
+    ? [0, 1].map(i => document.querySelector(`.grp .tr[data-i="${i}"]`))
+    : keys.slice(0, 2).map(g => document.querySelector(`.grp[data-g="${CSS.escape(g)}"] .tr[data-i="0"]`))).filter(Boolean);
+  const ys = leaders.map(el => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; });
+  const midY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : 590;
+  const h = cab.offsetHeight;
+  const screenEl = cab.querySelector(".screen");
+  const s1 = cab.querySelector(".slot.s1"), s2 = cab.querySelector(".slot.s2");
+  const slotMid = (s1.offsetTop + s1.offsetHeight + s2.offsetTop) / 2 + screenEl.offsetTop + screenEl.parentElement.offsetTop;
+  let top = Math.round(midY - slotMid);
+  top = Math.max(140, Math.min(top, 1044 - h));
+  cab.style.top = top + "px";
+
+  const slots = [s1, s2];
+  let out = `<defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  leaders.forEach((el, i) => {
+    const s = slots[Math.min(i, slots.length - 1)];
+    const a = el.getBoundingClientRect(), b = s.getBoundingClientRect();
+    const x1 = a.right + 12, y1 = a.top + a.height / 2;
+    const x2 = cab.getBoundingClientRect().left + 22, y2 = b.top + b.height / 2;
+    const xm = Math.round((x1 + x2) / 2) - 10 + (single ? i * 26 : 0);
+    const lit = el.classList.contains("adv");
+    const d = `M${x1} ${y1} H${xm} V${y2} H${x2}`;
+    if (lit) {
+      out += `<path d="${d}" fill="none" stroke="#ffe24a" stroke-width="4" filter="url(#glow)"/>`;
+      out += `<path d="${d}" fill="none" stroke="#fff8d6" stroke-width="1.5"/>`;
+      out += `<rect x="${xm - 6}" y="${y1 - 6}" width="12" height="12" fill="#ffe24a" filter="url(#glow)"/>`;
+      out += `<path d="M${x2 - 15} ${y2 - 10} L${x2} ${y2} L${x2 - 15} ${y2 + 10}Z" fill="#ffe24a" filter="url(#glow)"/>`;
+    } else {
+      out += `<path d="${d}" fill="none" stroke="#8a6fe0" stroke-width="3" stroke-dasharray="10 8" opacity=".9"/>`;
+      out += `<rect x="${xm - 6}" y="${y1 - 6}" width="12" height="12" fill="#0b0520" stroke="#8a6fe0" stroke-width="3"/>`;
+      out += `<path d="M${x2 - 14} ${y2 - 9} L${x2} ${y2} L${x2 - 14} ${y2 + 9}Z" fill="#8a6fe0"/>`;
+    }
+  });
+  svg.innerHTML = out;
+}
+RL.onData(render);
+</script>
+</body></html>

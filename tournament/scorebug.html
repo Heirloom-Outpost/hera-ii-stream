@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tournament scorebug</title>
+<!--
+  Tournament scorebug (Grand Finale Neon). Built 2026-12-04 for the HCS Winter Major; register section 43.
+  OBS: browser source "BRS Tournament Scorebug", local file, 1920x1080, at 0,0 in the Rocket League scene.
+  Transparent page. Two plates flank Rocket League's own scoreboard and stay inside the top band (y 0-125):
+  left plate = the first team listed for the series, right plate = the second. Series wins are diamonds that
+  light gold (Bo3 = 2 a side, Bo5 = 3). Data: overlay.json through rl-data.js (fields now_*, event, standings
+  for the players). The page never hides itself: show and hide it with the eye icon in OBS. When every series
+  has been played (now_left empty) the plates hold the Grand Final and its result.
+  The blue chip on the left plate and the orange chip on the right assume the first-listed team is on blue;
+  set side_chips to false in config.js to hide them.
+-->
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  .ov{position:absolute;inset:0;font-family:"Chakra Petch","Segoe UI",sans-serif;color:#f6f2ff}
+
+  /* plate: SVG frame (fill + pink stroke + glow) under absolutely placed text */
+  .plate{position:absolute;top:0;width:608px;height:86px}
+  .plate.l{left:20px}.plate.r{left:1292px}
+  .plate svg{position:absolute;left:0;top:0;overflow:visible;filter:drop-shadow(0 0 6px #ff2d8a) drop-shadow(0 0 14px rgba(255,45,138,.55))}
+  /* team-colour chip on the scoreboard side ties each plate to Rocket League's blue / orange */
+  .plate .side{position:absolute;top:0;width:8px;height:46px}
+  .plate.l .side{right:10px;background:#3d8bff;box-shadow:0 0 10px #3d8bff}
+  .plate.r .side{left:10px;background:#ff8a2a;box-shadow:0 0 10px #ff8a2a}
+  .nochips .side{display:none}
+  /* hazard hatch behind the series diamonds, from the Grand Finale strip */
+  .plate .hatch{position:absolute;top:0;width:150px;height:84px;opacity:.16;
+    background:repeating-linear-gradient(-45deg,#ff2d8a 0 10px,transparent 10px 20px)}
+  .plate.l .hatch{right:24px;clip-path:polygon(0 0,100% 0,100% 60%,70% 100%,0 100%);-webkit-mask:linear-gradient(90deg,transparent,#000 60%)}
+  .plate.r .hatch{left:24px;clip-path:polygon(0 0,100% 0,100% 100%,30% 100%,0 60%);-webkit-mask:linear-gradient(270deg,transparent,#000 60%)}
+
+  .who{position:absolute;top:8px;width:418px}
+  .plate.l .who{left:28px;text-align:left}
+  .plate.r .who{right:28px;text-align:right}
+  .team{font-family:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;font-weight:900;font-size:44px;line-height:1;
+    text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
+  .players{margin-top:4px;font-weight:600;font-size:17px;line-height:1;letter-spacing:.1em;text-transform:uppercase;color:#b9aee0;white-space:nowrap;overflow:hidden;min-height:17px}
+  .players b{color:#1fe3ff;font-weight:700;padding:0 .35em}
+
+  .wins{position:absolute;top:12px;width:120px;display:flex;flex-direction:column;align-items:center;gap:9px}
+  .plate.l .wins{right:34px}.plate.r .wins{left:34px}
+  .dias{display:flex;gap:18px;height:30px;align-items:center}
+  .dia{width:22px;height:22px;transform:rotate(45deg);box-sizing:border-box;background:#0a0520;border:2px solid #6c5bb0}
+  .dia.lit{background:#ffe24a;border-color:#ffe24a;box-shadow:0 0 10px #ffe24a,0 0 24px #ffe24a}
+  .wl{font-weight:700;font-size:12px;letter-spacing:.24em;color:#1fe3ff;line-height:1;padding-left:.24em}
+
+  /* hanging tabs under each plate, on the scoreboard side */
+  .tab{position:absolute;top:84px;height:30px;display:flex;align-items:center;padding:0 22px;box-sizing:border-box;
+    background:rgba(12,6,34,.92);border:2px solid #3b2a7a;border-top:none;
+    font-weight:700;font-size:15px;letter-spacing:.24em;text-transform:uppercase;white-space:nowrap}
+  .tab .c{color:#1fe3ff}.tab .m{color:#6c5bb0;padding:0 .5em}.tab .g{color:#ffe24a;text-shadow:0 0 8px rgba(255,226,74,.8)}
+  .tab .w{color:#f6f2ff}
+</style>
+</head>
+<body>
+<div class="ov" id="ov"></div>
+<script src="config.js"></script>
+<script src="rl-data.js"></script>
+<script>
+(function () {
+  var ov = document.getElementById('ov'), esc = RL.esc;
+  if ((window.RL_CONFIG || {}).side_chips === false) ov.className += ' nochips';
+
+  // Plate outline: flush with the top edge, cut corners on the bottom, the scoreboard-side cut deeper.
+  function frame(mirror) {
+    var p = mirror ? '0,-8 608,-8 608,60 584,84 34,84 0,50' : '0,-8 608,-8 608,50 574,84 24,84 0,60';
+    var g = mirror ? 'g2' : 'g1';
+    return '<svg width="608" height="86" viewBox="0 0 608 86"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#2a0e3c" stop-opacity=".96"/><stop offset="1" stop-color="#0c0622" stop-opacity=".94"/></linearGradient></defs>' +
+      '<polygon points="' + p + '" fill="url(#' + g + ')" stroke="#ff2d8a" stroke-width="3" stroke-linejoin="miter"/></svg>';
+  }
+
+  function render(D) {
+    // Never blank: with no series left to play, hold the Grand Final and its result.
+    var N = { left: D.now_left, right: D.now_right, lw: D.now_left_wins, rw: D.now_right_wins, stage: D.now_stage, series: D.now_series, bo: D.now_best_of, game: D.now_game };
+    if (!N.left && !N.right && (D.final_left || D.final_right)) N = { left: D.final_left, right: D.final_right, lw: D.final_left_wins, rw: D.final_right_wins, stage: 'Grand Final', series: '', bo: D.final_best_of, game: '' };
+    function playersOf(team) {
+      var r = (D.standings || []).filter(function (x) { return x.team === team; })[0];
+      if (!r || !r.players) return '';
+      return String(r.players).split(/\s*\+\s*/).map(esc).join('<b>+</b>');
+    }
+    var need = Math.ceil((Number(N.bo) || 3) / 2);
+    function dias(n) { var h = ''; for (var i = 0; i < need; i++) h += '<div class="dia' + (i < Number(n) ? ' lit' : '') + '"></div>'; return h; }
+    function plate(side, team, wins) {
+      return '<div class="plate ' + side + '">' + frame(side === 'r') + '<div class="hatch"></div><div class="side"></div>' +
+        '<div class="who"><div class="team">' + esc(team) + '</div><div class="players">' + playersOf(team) + '</div></div>' +
+        '<div class="wins"><div class="dias">' + dias(wins) + '</div><div class="wl">SERIES</div></div></div>';
+    }
+    var dot = '<span class="m">·</span>';
+    var bits = [];
+    if (N.stage) bits.push('<span class="c">' + esc(N.stage) + '</span>');
+    if (N.series && N.stage !== 'Grand Final') bits.push('<span class="c">Series ' + esc(N.series) + '</span>');
+    if (N.bo) bits.push('<span class="c">Bo' + esc(N.bo) + '</span>');
+    if (N.game) bits.push('<span class="g">Game ' + esc(N.game) + '</span>');
+    var right = [];
+    if (D.event) right.push('<span class="w">' + esc(D.event) + '</span>');
+    right.push('<span class="c">hopperpot</span>');
+    ov.innerHTML =
+      plate('l', N.left, N.lw) + plate('r', N.right, N.rw) +
+      '<div class="tab" id="tabL"' + (bits.length ? '' : ' style="display:none"') + '>' + bits.join(dot) + '</div>' +
+      '<div class="tab" id="tabR">' + right.join(dot) + '</div>';
+
+    // Tabs hang under the scoreboard-side end of each plate.
+    var tl = document.getElementById('tabL'), tr = document.getElementById('tabR');
+    tl.style.left = (20 + 574 - tl.offsetWidth) + 'px';
+    tr.style.left = (1292 + 34) + 'px';
+    Array.prototype.forEach.call(ov.querySelectorAll('.team'), function (e) { RL.fit(e, 44, 26); });
+    Array.prototype.forEach.call(ov.querySelectorAll('.players'), function (e) { RL.fit(e, 17, 11); });
+  }
+  render({ standings: [] }); // the plates are there from the first frame, before any data arrives
+  RL.onData(render);
+})();
+</script>
+</body>
+</html>

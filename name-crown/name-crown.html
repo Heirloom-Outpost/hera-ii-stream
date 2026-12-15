@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Crown</title>
+<!-- HERA II: the Steam-name bracket for the road to anything (2026-10-07). Offline, one file.
+     Keys: Space or Enter = next throw / next match · A = auto play on/off · H = hide the key strip · R = back to names -->
+<style>
+  :root {
+    --bg: #0d0221; --bg2: #1a0638; --pink: #ff2a6d; --cyan: #05d9e8; --gold: #ffe24a;
+    --ink: #f6f1ff; --dim: #8f7bb8; --line: #3b1f6e; --win: #2bff88;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: "Segoe UI", system-ui, sans-serif; }
+  #stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
+    background: radial-gradient(ellipse at 50% 0%, #2d0b5a 0%, var(--bg) 65%); }
+  .title { position: absolute; top: 28px; left: 0; right: 0; text-align: center; font-size: 54px; font-weight: 900;
+    letter-spacing: 6px; text-transform: uppercase; color: var(--gold); text-shadow: 0 0 18px #ffb000aa; }
+  .sub { position: absolute; top: 100px; left: 0; right: 0; text-align: center; font-size: 26px; color: var(--cyan);
+    letter-spacing: 3px; text-transform: uppercase; }
+
+  /* setup */
+  #setup { position: absolute; inset: 160px 360px 120px; display: flex; flex-direction: column; gap: 18px; }
+  #setup p { margin: 0; font-size: 24px; color: var(--dim); }
+  #names { flex: 1; background: var(--bg2); color: var(--ink); border: 2px solid var(--line); border-radius: 12px;
+    font-size: 28px; padding: 18px 22px; resize: none; font-family: inherit; line-height: 1.35; }
+  #start { align-self: center; font-size: 34px; font-weight: 800; padding: 14px 60px; border-radius: 999px; border: 0;
+    background: linear-gradient(90deg, var(--pink), #b967ff); color: white; cursor: pointer; letter-spacing: 2px; }
+
+  /* match */
+  #match { position: absolute; top: 150px; left: 0; right: 0; height: 420px; display: none; }
+  .round { text-align: center; font-size: 30px; color: var(--pink); letter-spacing: 4px; text-transform: uppercase; font-weight: 800; }
+  .vs { display: grid; grid-template-columns: 1fr 200px 1fr; align-items: center; margin-top: 18px; padding: 0 80px; }
+  .side { text-align: center; }
+  .name { font-size: 50px; font-weight: 900; line-height: 1.1; min-height: 110px; display: flex; align-items: center; justify-content: center; }
+  .side.a .name { color: var(--cyan); text-shadow: 0 0 14px #05d9e877; }
+  .side.b .name { color: var(--pink); text-shadow: 0 0 14px #ff2a6d77; }
+  .hand { font-size: 96px; height: 118px; line-height: 118px; }
+  .pips { display: flex; gap: 14px; justify-content: center; margin-top: 6px; }
+  .pip { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--dim); }
+  .pip.on { background: var(--win); border-color: var(--win); box-shadow: 0 0 12px var(--win); }
+  .mid { text-align: center; font-size: 64px; font-weight: 900; color: var(--gold); }
+  #say { text-align: center; font-size: 36px; font-weight: 800; margin-top: 8px; min-height: 52px; color: var(--gold); }
+  .side.lost { opacity: .35; }
+
+  /* bracket */
+  #bracket { position: absolute; left: 60px; right: 60px; bottom: 74px; height: 420px; display: none; gap: 26px; }
+  .col { flex: 1; display: flex; flex-direction: column; justify-content: space-around; min-width: 0; }
+  .col h4 { margin: 0 0 4px; text-align: center; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); letter-spacing: 2px; text-transform: uppercase; }
+  .m { border: 2px solid var(--line); border-radius: 8px; background: #160530cc; font-size: 16px; line-height: 1.3; overflow: hidden; flex-shrink: 0; }
+  .m.now { border-color: var(--gold); box-shadow: 0 0 16px #ffe24a88; }
+  .slot { display: flex; justify-content: space-between; gap: 8px; padding: 2px 9px; white-space: nowrap; }
+  .slot + .slot { border-top: 1px solid var(--line); }
+  .slot span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .slot.w { color: var(--win); font-weight: 800; }
+  .slot.l { color: var(--dim); text-decoration: line-through; }
+  .slot.bye { color: #5a4a7a; font-style: italic; }
+
+  /* champion */
+  #champ { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle, #3a1170ee 0%, #0d0221f5 70%); }
+  #champ .crown { font-size: 200px; animation: bob 1.6s ease-in-out infinite; }
+  #champ .who { font-size: 110px; font-weight: 900; color: var(--gold); text-shadow: 0 0 30px #ffb000; text-align: center; padding: 0 60px; }
+  #champ .tag { font-size: 36px; color: var(--cyan); letter-spacing: 4px; text-transform: uppercase; margin-top: 16px; }
+  @keyframes bob { 50% { transform: translateY(-18px) rotate(-4deg); } }
+
+  #keys { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 18px; color: var(--dim); }
+  #keys b { color: var(--ink); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="title">👑 The Name Crown</div>
+  <div class="sub" id="sub">Chat's names fight for the Steam name · rock, paper, scissors</div>
+
+  <div id="setup">
+    <p>One name per line. Shuffled into a random bracket when you start.</p>
+    <textarea id="names" spellcheck="false">Sticky Dondo
+inaccurate but fun</textarea>
+    <button id="start">Start the bracket</button>
+  </div>
+
+  <div id="match">
+    <div class="round" id="round"></div>
+    <div class="vs">
+      <div class="side a" id="sideA"><div class="name" id="nameA"></div><div class="hand" id="handA">✊</div><div class="pips" id="pipsA"></div></div>
+      <div class="mid">VS</div>
+      <div class="side b" id="sideB"><div class="name" id="nameB"></div><div class="hand" id="handB">✊</div><div class="pips" id="pipsB"></div></div>
+    </div>
+    <div id="say"></div>
+  </div>
+
+  <div id="bracket"></div>
+
+  <div id="champ"><div class="crown">👑</div><div class="who" id="champName"></div><div class="tag">wears the crown</div></div>
+
+  <div id="keys"><b>Space</b> next · <b>A</b> auto <span id="autoState">off</span> · <b>H</b> hide this line · <b>R</b> names</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const HANDS = [['✊', 'Rock'], ['✋', 'Paper'], ['✌️', 'Scissors']];   // index i beats (i + 2) % 3
+const BYE = null;
+const rand = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rand(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+
+let rounds = [], cur = null, busy = false, auto = false, autoTimer = null, phase = 'setup';
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $('stage').style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+function roundName(r) {
+  const left = rounds.length - r;              // matches-rounds remaining including this one
+  if (left === 1) return 'Final';
+  if (left === 2) return 'Semifinals';
+  if (left === 3) return 'Quarterfinals';
+  return 'Round of ' + rounds[r].length * 2;
+}
+function bestOf(r) {
+  const left = rounds.length - r;
+  if (left === 1) return 7;                    // the championship
+  if (left <= 3) return 5;                     // quarterfinals and semifinals
+  return 3;
+}
+
+function build(names) {
+  let size = 2; while (size < names.length) size *= 2;
+  const n = size / 2;                          // first-round matches
+  const first = Array.from({ length: n }, () => ({ a: BYE, b: BYE, wa: 0, wb: 0, winner: undefined }));
+  shuffle(names);
+  // Fill every A slot first, then B slots, so a bye never meets a bye.
+  names.forEach((name, i) => { if (i < n) first[i].a = name; else first[i - n].b = name; });
+  shuffle(first);
+  rounds = [first];
+  for (let m = n / 2; m >= 1; m /= 2) rounds.push(Array.from({ length: m }, () => ({ a: undefined, b: undefined, wa: 0, wb: 0, winner: undefined })));
+  settleByes();
+}
+
+function advance(r, i, winner) {
+  const m = rounds[r][i]; m.winner = winner;
+  if (r + 1 < rounds.length) { const next = rounds[r + 1][i >> 1]; if (i % 2 === 0) next.a = winner; else next.b = winner; }
+}
+function settleByes() {
+  rounds[0].forEach((m, i) => { if (m.winner === undefined && (m.a === BYE || m.b === BYE)) advance(0, i, m.a === BYE ? m.b : m.a); });
+}
+function nextMatch() {
+  for (let r = 0; r < rounds.length; r++) for (let i = 0; i < rounds[r].length; i++) {
+    const m = rounds[r][i];
+    if (m.winner === undefined && m.a !== undefined && m.b !== undefined) return { r, i, m };
+  }
+  return null;
+}
+
+function drawBracket() {
+  const box = $('bracket'); box.innerHTML = '';
+  const SHOW = 7;                              // a column shows at most 8 matches: the window around the live one
+  rounds.forEach((matches, r) => {
+    const col = document.createElement('div'); col.className = 'col';
+    let from = 0;
+    if (matches.length > SHOW && cur) {
+      const at = r >= cur.r ? cur.i >> (r - cur.r) : cur.i << (cur.r - r);
+      from = Math.floor(at / SHOW) * SHOW;
+    }
+    const part = matches.length > SHOW ? ` · ${from + 1}-${from + SHOW} of ${matches.length}` : '';
+    col.innerHTML = `<h4>${roundName(r)} · Bo${bestOf(r)}${part}</h4>`;
+    matches.forEach((m, i) => {
+      if (i < from || i >= from + SHOW) return;
+      const el = document.createElement('div');
+      el.className = 'm' + (cur && cur.r === r && cur.i === i ? ' now' : '');
+      el.append(slot(m, 'a'), slot(m, 'b'));
+      col.append(el);
+    });
+    box.append(col);
+  });
+}
+function slot(m, side) {
+  const name = m[side], wins = side === 'a' ? m.wa : m.wb, el = document.createElement('div');
+  el.className = 'slot';
+  if (name === BYE) { el.classList.add('bye'); el.innerHTML = '<span>bye</span>'; return el; }
+  if (name === undefined) { el.innerHTML = '<span>&nbsp;</span>'; return el; }
+  if (m.winner !== undefined) el.classList.add(m.winner === name ? 'w' : 'l');
+  el.innerHTML = `<span></span><span>${m.a !== BYE && m.b !== BYE && (m.wa || m.wb) ? wins : ''}</span>`;
+  el.firstChild.textContent = name;
+  return el;
+}
+
+function pips(el, wins, need) {
+  el.innerHTML = '';
+  for (let k = 0; k < need; k++) { const p = document.createElement('div'); p.className = 'pip' + (k < wins ? ' on' : ''); el.append(p); }
+}
+function showMatch() {
+  cur = nextMatch();
+  if (!cur) return crown();
+  const { r, m } = cur, need = Math.ceil(bestOf(r) / 2);
+  $('round').textContent = `${roundName(r)} · best of ${bestOf(r)}`;
+  $('nameA').textContent = m.a; $('nameB').textContent = m.b;
+  $('handA').textContent = '✊'; $('handB').textContent = '✊';
+  $('sideA').classList.remove('lost'); $('sideB').classList.remove('lost');
+  pips($('pipsA'), m.wa, need); pips($('pipsB'), m.wb, need);
+  $('say').textContent = `First to ${need} wins`;
+  phase = 'throw';
+  drawBracket();
+}
+
+function throwOnce() {
+  if (busy || !cur) return;
+  busy = true;
+  const { r, i, m } = cur, need = Math.ceil(bestOf(r) / 2);
+  const a = rand(3), b = rand(3);
+  let t = 0;
+  $('say').textContent = 'Rock… paper… scissors…';
+  const spin = setInterval(() => {
+    $('handA').textContent = HANDS[t % 3][0]; $('handB').textContent = HANDS[(t + 1) % 3][0]; t++;
+    if (t >= 9) {
+      clearInterval(spin);
+      $('handA').textContent = HANDS[a][0]; $('handB').textContent = HANDS[b][0];
+      if (a === b) $('say').textContent = `${HANDS[a][1]} and ${HANDS[b][1]}: tie, throw again`;
+      else {
+        const aWins = (a + 2) % 3 === b;
+        if (aWins) m.wa++; else m.wb++;
+        const w = aWins ? m.a : m.b, [hw, hl] = aWins ? [a, b] : [b, a];
+        $('say').textContent = `${HANDS[hw][1]} beats ${HANDS[hl][1]}: point to ${w}`;
+        pips($('pipsA'), m.wa, need); pips($('pipsB'), m.wb, need);
+        if (m.wa === need || m.wb === need) {
+          advance(r, i, w);
+          $(aWins ? 'sideB' : 'sideA').classList.add('lost');
+          $('say').textContent = r === rounds.length - 1 ? `${w} takes the crown!` : `${w} advances!`;
+          phase = 'between';
+        }
+        drawBracket();
+      }
+      busy = false;
+      if (auto) schedule();
+    }
+  }, 90);
+}
+
+function step() {
+  if (phase === 'throw') throwOnce();
+  else if (phase === 'between') showMatch();
+}
+function schedule() {
+  clearTimeout(autoTimer);
+  if (!auto || phase === 'done') return;
+  autoTimer = setTimeout(step, phase === 'between' ? 3200 : 1700);
+}
+
+function crown() {
+  const champ = rounds[rounds.length - 1][0].winner;
+  $('champName').textContent = champ;
+  $('champ').style.display = 'flex';
+  phase = 'done'; auto = false; $('autoState').textContent = 'off';
+}
+
+function start() {
+  const names = [...new Set($('names').value.split('\n').map(s => s.trim()).filter(Boolean))];
+  if (names.length < 2) return;
+  build(names);
+  $('setup').style.display = 'none';
+  $('match').style.display = 'block';
+  $('bracket').style.display = 'flex';
+  $('sub').textContent = `${names.length} names · one crown · rock, paper, scissors`;
+  showMatch();
+}
+function reset() {
+  auto = false; clearTimeout(autoTimer); $('autoState').textContent = 'off';
+  rounds = []; cur = null; phase = 'setup';
+  $('champ').style.display = 'none'; $('match').style.display = 'none'; $('bracket').style.display = 'none';
+  $('setup').style.display = 'flex';
+  $('sub').textContent = "Chat's names fight for the Steam name · rock, paper, scissors";
+}
+
+$('start').onclick = start;
+addEventListener('keydown', e => {
+  if (phase === 'setup') return;               // typing names
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k === 'enter') { e.preventDefault(); step(); }
+  else if (k === 'a') { auto = !auto; $('autoState').textContent = auto ? 'on' : 'off'; if (auto) { if (!busy) step(); } else clearTimeout(autoTimer); }
+  else if (k === 'h') $('keys').classList.toggle('hidden');
+  else if (k === 'r') reset();
+});
+</script>
+</body>
+</html>

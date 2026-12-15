@@ -1,0 +1,32 @@
+# HERA II stream pages
+
+The pages the HERA II stream shows through OBS browser sources, served with GitHub Pages at
+`https://heirloom-outpost.github.io/hera-ii-stream/`.
+
+A change committed to `main` is published by GitHub Pages and shows on stream without touching the streaming computer.
+
+| Page | Path | Source size |
+|---|---|---|
+| Announcements card | `announcements/announcements-card.html` | 900 x 1000 |
+| Tournament: starting soon | `tournament/starting-soon.html` | 1920 x 1080 |
+| Tournament: break | `tournament/break.html` | 1920 x 1080 |
+| Tournament: between series | `tournament/between-series.html` | 1920 x 1080 |
+| Tournament: scorebug | `tournament/scorebug.html` | 1920 x 1080 |
+| Tournament: standings | `tournament/standings.html` | 1920 x 1080 |
+| Tournament: champion | `tournament/champion.html` | 1920 x 1080 |
+| Name crown | `name-crown/name-crown.html` | 1920 x 1080 |
+| Tier list | `minigames/tier-list.html` | 1920 x 1080 |
+| Loading bar | `overlays/loading-bar.html` | 1920 x 300 |
+| Playbook rail | `playbook/playbook-rail.html` | 420 x 900 |
+| Class reference: strobe ball | `class/strobe.html` | 1920 x 1080 |
+| Class reference: beach ball loop | `class/beachball.html` | 1920 x 1080 |
+| Class reference: horse in motion | `class/horse.html` | 1920 x 1080 |
+
+## What changes what
+
+- **Announcements:** edit `announcements/announcements.js`. The card reads it every 10 seconds.
+- **Tournament:** edit `tournament/overlay.json`. The six pages read it every 15 seconds.
+
+## What does not belong here
+
+This repository is public. Commissioned artwork, overlay addresses, tokens and the scene collection stay out of it.
