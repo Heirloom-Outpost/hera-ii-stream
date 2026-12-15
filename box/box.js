@@ -8,7 +8,8 @@ window.BOX = {
   line: "Built by hand. $179.99 + $13 shipping, US only, plus tax.",
   chip: "Type !box",
   mark: "HOPPER'S BOX is a trademark of Jose-Ivan Ramirez, used under license.",
-  // the chat command that shows the card, how long it stays, and the shortest gap between two showings
+  // the chat command that shows the card, how long it stays, and the shortest gap between two showings.
+  // The broadcaster's own account skips the gap.
   command: "!box",
   show_seconds: 12,
   cooldown_seconds: 60
