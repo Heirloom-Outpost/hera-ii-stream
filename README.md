@@ -21,10 +21,12 @@ A change committed to `main` is published by GitHub Pages and shows on stream wi
 | Class reference: strobe ball | `class/strobe.html` | 1920 x 1080 |
 | Class reference: beach ball loop | `class/beachball.html` | 1920 x 1080 |
 | Class reference: horse in motion | `class/horse.html` | 1920 x 1080 |
+| Hopper's Box card | `box/box-card.html?channel=NAME` | 900 x 1000 |
 
 ## What changes what
 
 - **Announcements:** edit `announcements/announcements.js`. The card reads it every 10 seconds.
+- **Hopper's Box card:** edit `box/box.js`: the wording, the chat command, how long the card stays and the gap between showings. The card reads it every 30 seconds. `box/box-card.html?hold=1` keeps the card up for checking.
 - **Tournament:** edit `tournament/overlay.json`. The six pages read it every 15 seconds.
 
 ## What does not belong here
