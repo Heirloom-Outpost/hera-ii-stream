@@ -22,6 +22,7 @@ A change committed to `main` is published by GitHub Pages and shows on stream wi
 | Class reference: beach ball loop | `class/beachball.html` | 1920 x 1080 |
 | Class reference: horse in motion | `class/horse.html` | 1920 x 1080 |
 | Hopper's Box card | `box/box-card.html?channel=NAME` | 900 x 1000 |
+| Credits (a web page for viewers, not an OBS source) | `credits/` | any |
 
 ## What changes what
 
