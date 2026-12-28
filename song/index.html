@@ -5,16 +5,22 @@
 <title>Now playing</title>
 <!--
   HERA II "now playing" card. An OBS browser source, 1920x1080, with one of these addresses:
-      .../song/?lb=<ListenBrainz user name>                        no key; ListenBrainz's "playing now" is public
+      .../song/?spotify=<Client ID of your own Spotify app>        asks Spotify itself, every few seconds
       .../song/?user=<Last.fm user name>&key=<Last.fm API key>     Last.fm asks a paid plan for a key (2026-12)
-  It asks that service what the user is playing (Spotify sends it there once the two accounts are connected)
-  and shows the cover, the title and the artist. Where the card sits, its words, its colours and how it
+      .../song/?lb=<ListenBrainz user name>                        no key, but ListenBrainz reads Spotify only
+                                                                   now and then, so it is not live
+  It shows the cover, the title and the artist of what is playing.
+  The Spotify way: the page signs in to Spotify once, in the source itself (OBS: right-click the source,
+  Interact, move the mouse, click the card that appears), and keeps that sign-in in the source's own storage.
+  It uses Spotify's sign-in for browser apps (PKCE): there is no secret, and the only permission asked is
+  "read what is playing". Your Spotify app must list this page's address, without the ?..., as a Redirect URI. Where the card sits, its words, its colours and how it
   behaves are in song.js beside this page, read again every 15 seconds. Nothing here needs editing.
   The user name and the key are only ever in the source's address. They are not in this repository.
   For checking only:
     ?demo=1          shows a sample song, asks Last.fm nothing
     ?demo=long       the same with a very long title and artist
     ?api=<address>   reads that address in place of the service's
+    ?setup=1         with ?spotify=: shows the "connect Spotify" card without waiting for the mouse
 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Chakra+Petch:wght@600;700&display=swap">
 <style>
@@ -40,6 +46,11 @@
   @keyframes bar { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
   #title { font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; font-weight: 900; font-size: 46px; line-height: 1.08;
     color: var(--title); text-shadow: 0 0 10px rgba(255,226,74,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #connect { display: none; position: absolute; left: 0; top: 0; box-sizing: border-box; height: 136px; width: 640px; padding: 22px 30px; cursor: pointer;
+    background: var(--back); border: 2px dashed var(--eyebrow); font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif; color: #f6f2ff; }
+  #connect.on { display: block; }
+  #connect b { display: block; font-size: 20px; letter-spacing: .22em; text-transform: uppercase; color: var(--eyebrow); }
+  #connect span { display: block; margin-top: 8px; font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 900; font-size: 44px; line-height: 1; color: var(--title); }
   #artist { font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: .04em; color: var(--artist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
@@ -51,11 +62,14 @@
     <div id="title"></div>
     <div id="artist"></div>
   </div>
-</div></div></div>
+</div><div id="connect"><b>Song card</b><span>Click here to connect Spotify</span></div></div></div>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
-  var user = q.get("user") || "", key = q.get("key") || "", lb = q.get("lb") || "", demo = q.get("demo"), api = q.get("api");
+  var user = q.get("user") || "", key = q.get("key") || "", lb = q.get("lb") || "", sp = q.get("spotify") || "", demo = q.get("demo"), api = q.get("api");
+  var SP_AUTH = "https://accounts.spotify.com/authorize", SP_TOKEN = "https://accounts.spotify.com/api/token",
+      SP_NOW = "https://api.spotify.com/v1/me/player/currently-playing", SP_KEY = "hera.song.spotify";
+  var spWait = 0, spRefreshing = null, spNeedsConnect = false, mouseAt = 0;
   var covers = {};         // Spotify track address -> its cover, once asked
   var cfg = { x: 40, y: 900, scale: 1, eyebrow: "Now playing", idle: "hide", lastEyebrow: "Last played", stay: 0, every: 12, colours: {} };
   var shown = "";          // the song the card holds now: artist, title and whether it is playing
@@ -120,6 +134,77 @@
       .then(function (s) { song = s; lastGood = Date.now(); draw(); })
       .catch(function () { draw(); });
   }
+  // Spotify itself. The sign-in is kept in this source's own storage: the access token (an hour) and the
+  // refresh token that renews it. Neither is ever shown or sent anywhere but to Spotify.
+  function spLoad() { try { var o = JSON.parse(localStorage.getItem(SP_KEY) || "null"); return o && o.client === sp ? o : null; } catch (e) { return null; } }
+  function spSave(o) { try { localStorage.setItem(SP_KEY, JSON.stringify(o)); } catch (e) {} }
+  function b64url(buf) { var s = ""; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function here() { return location.origin + location.pathname; }     // the Redirect URI: this page, without the ?...
+  function form(o) { return { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o) }; }
+  function spConnect() {    // off to Spotify's own sign-in page; it sends the browser back here with a one-time code
+    var verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function (d) {
+      localStorage.setItem(SP_KEY + ".pending", JSON.stringify({ client: sp, verifier: verifier, state: state, back: location.search }));
+      location.href = SP_AUTH + "?" + new URLSearchParams({ response_type: "code", client_id: sp, scope: "user-read-currently-playing",
+        redirect_uri: here(), code_challenge_method: "S256", code_challenge: b64url(d), state: state });
+    });
+  }
+  function spReturn() {     // back from Spotify (?code= or ?error=): trade the code for the sign-in, then reload as before
+    var pend = null; try { pend = JSON.parse(localStorage.getItem(SP_KEY + ".pending") || "null"); } catch (e) {}
+    if (!pend || !(q.get("code") || q.get("error"))) return false;
+    localStorage.removeItem(SP_KEY + ".pending");
+    var back = function () { location.replace(here() + (pend.back || "")); };
+    if (!q.get("code") || q.get("state") !== pend.state) { back(); return true; }
+    fetch(SP_TOKEN, form({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: here(), client_id: pend.client, code_verifier: pend.verifier }))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.access_token) { try { localStorage.setItem(SP_KEY, JSON.stringify({ client: pend.client, access: j.access_token, refresh: j.refresh_token || "", until: Date.now() + (j.expires_in || 3600) * 1000 })); } catch (e) {} } back(); })
+      .catch(back);
+    return true;
+  }
+  function spToken() {      // a promise of an access token, renewed a minute before it runs out; null when not signed in
+    var o = spLoad(); if (!o) return Promise.resolve(null);
+    if (o.access && Date.now() < o.until - 60000) return Promise.resolve(o.access);
+    if (!o.refresh) return Promise.resolve(null);
+    if (spRefreshing) return spRefreshing;
+    spRefreshing = fetch(SP_TOKEN, form({ grant_type: "refresh_token", refresh_token: o.refresh, client_id: sp }))
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
+      .then(function (x) {
+        spRefreshing = null;
+        if (x.j && x.j.access_token) { o.access = x.j.access_token; if (x.j.refresh_token) o.refresh = x.j.refresh_token; o.until = Date.now() + (x.j.expires_in || 3600) * 1000; spSave(o); return o.access; }
+        if (x.status === 400 || x.status === 401) { o.access = ""; o.refresh = ""; spSave(o); }    // Spotify refuses it: the sign-in is gone
+        return null;
+      })
+      .catch(function () { spRefreshing = null; return o.access && Date.now() < o.until ? o.access : null; });
+    return spRefreshing;
+  }
+  function parseSP(j) {
+    var it = j && j.item; if (!it || !it.name) return null;
+    var art = ""; ((it.album && it.album.images) || []).forEach(function (im) { if (im && im.url && (!art || (im.width || 0) >= 200)) art = im.url; });
+    return { title: String(it.name), artist: (it.artists || []).map(function (a) { return a && a.name; }).filter(Boolean).join(", "), art: art, playing: !!j.is_playing };
+  }
+  function spRead(url, tok) {
+    return fetch(url, { headers: tok ? { Authorization: "Bearer " + tok } : {}, cache: "no-store" }).then(function (r) {
+      if (r.status === 204) return null;                                    // nothing is playing
+      if (r.status === 401) { var o = spLoad(); if (o) { o.until = 0; spSave(o); } throw new Error(401); }
+      if (r.status === 429) { spWait = Date.now() + (Number(r.headers.get("Retry-After")) || 30) * 1000; throw new Error(429); }
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (j) { song = parseSP(j); lastGood = Date.now(); draw(); });
+  }
+  function pollSP() {
+    if (Date.now() < spWait) return;
+    if (api) { spRead(api, "").catch(function () { draw(); }); return; }
+    spToken().then(function (tok) {
+      spNeedsConnect = !tok; connectCard();
+      if (tok) return spRead(SP_NOW, tok);
+    }).catch(function () { draw(); });
+  }
+  // not signed in: the "connect" card shows only while a mouse moves over the source (OBS: Interact), or with ?setup=1,
+  // so a lost sign-in never puts it on the stream by itself
+  function connectCard() {
+    var show = !!sp && !api && spNeedsConnect && (q.get("setup") === "1" || Date.now() - mouseAt < 20000);
+    $("connect").classList.toggle("on", show);
+  }
   function poll() {
     if (demo !== null) {
       song = demo === "long"
@@ -127,6 +212,7 @@
         : { title: "Sample Song", artist: "Sample Artist", art: "", playing: true };
       lastGood = Date.now(); draw(); return;
     }
+    if (sp) return pollSP();
     if (lb) return pollLB();
     if (!api && (!user || !key)) return;       // no address to ask: the card stays away
     var url = api || ("https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&limit=1&format=json&user=" +
@@ -137,7 +223,7 @@
       .catch(function () { draw(); });          // a read that fails keeps the card as it is, for a while
   }
   function schedule() {
-    var every = Math.max(8, Number(cfg.every) || 12) * 1000;
+    var every = (sp ? Math.max(3, Number(cfg.everySpotify) || 5) : Math.max(8, Number(cfg.every) || 12)) * 1000;
     if (pollTimer && pollTimer.every === every) return;
     if (pollTimer) clearInterval(pollTimer.id);
     pollTimer = { every: every, id: setInterval(poll, every) };
@@ -179,6 +265,10 @@
     }
   }
 
+  if (spReturn()) return;
+  document.addEventListener("mousemove", function () { mouseAt = Date.now(); connectCard(); });
+  $("connect").addEventListener("click", function () { if (sp && spNeedsConnect) spConnect(); });
+  setInterval(connectCard, 2000);
   place(); readCfg(); poll(); schedule();
   setInterval(readCfg, 15000);
   setInterval(draw, 1000);
