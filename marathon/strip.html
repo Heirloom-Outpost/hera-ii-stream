@@ -53,7 +53,7 @@
   var q = new URLSearchParams(location.search);
   var urlStart = q.get("start") ? Date.parse(q.get("start")) : NaN;
   var test = q.get("test") !== null ? Number(q.get("test")) : NaN;
-  var start = urlStart, bankedEnd = NaN, hours = 48, drawn = "";
+  var start = urlStart, bankedEnd = NaN, hours = 48, drawn = "", fixed = NaN;
 
   function el(cls, text) { var d = document.createElement("div"); d.className = cls; if (text !== undefined) d.textContent = text; return d; }
   function label(cls, big, small, left, at) {
@@ -82,6 +82,8 @@
       var m = window.MARATHON;
       if (m) {
         if (m.strip) marks(m.strip);
+        // strip.at: a number puts the fill at that place on the strip, in the strip's own units, and no clock is read
+        fixed = m.strip && typeof m.strip.at === "number" ? m.strip.at : NaN;
         if (isNaN(urlStart)) start = m.start ? Date.parse(m.start) : NaN;
         var b = m.banked; bankedEnd = NaN;
         if (b && b.clock && b.at) {
@@ -94,7 +96,7 @@
     s.onerror = function () { s.remove(); };   // a read that fails keeps what the strip already shows
     document.head.appendChild(s);
   }
-  function onAir() { if (!isNaN(test)) return test; if (isNaN(start)) return 0; return Math.max(0, (Date.now() - start) / 3600000); }
+  function onAir() { if (!isNaN(test)) return test; if (!isNaN(fixed)) return Math.max(0, fixed); if (isNaN(start)) return 0; return Math.max(0, (Date.now() - start) / 3600000); }
   function secured() { if (!isNaN(test)) return test; if (isNaN(start) || isNaN(bankedEnd)) return 0; return Math.max(0, (bankedEnd - start) / 3600000); }
   function draw() {
     var h = Math.min(hours, onAir());

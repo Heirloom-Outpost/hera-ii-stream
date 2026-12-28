@@ -17,16 +17,20 @@ window.MARATHON = {
   start: "",
   banked: null,
 
+  // December 2026: the strip is the bed trail. "at" is how many beds are down; the session sets it at each bed.
+  // (With no "at", the strip counts hours on air from "start", as it did in November.)
   strip: {
-    hours: 48,
-    first: { big: "GO", small: "MINECRAFT" },
+    hours: 50,
+    at: 0,
+    first: { big: "BEDS", small: "THE TREK" },
     marks: [
-      { at: 8,  big: "8:00" },
-      { at: 12, big: "12H" },
-      { at: 24, big: "24H", small: "HALFWAY" },
-      { at: 36, big: "36H" }
+      { at: 10, big: "10" },
+      { at: 20, big: "20" },
+      { at: 25, big: "25", small: "HALFWAY" },
+      { at: 30, big: "30" },
+      { at: 40, big: "40" }
     ],
-    last: { big: "48H", small: "THE WALL" }
+    last: { big: "50", small: "TO JAPAN" }
   },
 
   card: {
