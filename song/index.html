@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Now playing</title>
+<!--
+  HERA II "now playing" card. An OBS browser source, 1920x1080, with one of these addresses:
+      .../song/?lb=<ListenBrainz user name>                        no key; ListenBrainz's "playing now" is public
+      .../song/?user=<Last.fm user name>&key=<Last.fm API key>     Last.fm asks a paid plan for a key (2026-12)
+  It asks that service what the user is playing (Spotify sends it there once the two accounts are connected)
+  and shows the cover, the title and the artist. Where the card sits, its words, its colours and how it
+  behaves are in song.js beside this page, read again every 15 seconds. Nothing here needs editing.
+  The user name and the key are only ever in the source's address. They are not in this repository.
+  For checking only:
+    ?demo=1          shows a sample song, asks Last.fm nothing
+    ?demo=long       the same with a very long title and artist
+    ?api=<address>   reads that address in place of the service's
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Chakra+Petch:wght@600;700&display=swap">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #place { position: absolute; transform-origin: top left; }
+  #card { display: flex; align-items: center; gap: 20px; box-sizing: border-box; height: 136px; min-width: 440px; max-width: 780px;
+    padding: 14px 30px 14px 14px; background: var(--back); border: 2px solid var(--edge); box-shadow: 0 0 20px var(--glow);
+    font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif; color: #f6f2ff;
+    opacity: 0; transform: translateY(26px); transition: opacity .5s ease, transform .5s ease; }
+  #card.on { opacity: 1; transform: none; }
+  #art { flex: none; width: 104px; height: 104px; background: #170c3d; border: 2px solid #3b2a7a; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #art .note { font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 900; font-size: 64px; line-height: 1; color: var(--edge); text-shadow: 0 0 12px var(--glow); }
+  #words { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  #top { display: flex; align-items: center; gap: 12px; }
+  #eyebrow { font-weight: 700; font-size: 20px; letter-spacing: .22em; text-transform: uppercase; color: var(--eyebrow); white-space: nowrap; }
+  #bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+  #bars i { display: block; width: 4px; height: 100%; background: var(--eyebrow); transform-origin: bottom; animation: bar 1.1s ease-in-out infinite; }
+  #bars i:nth-child(2) { animation-delay: -.35s; } #bars i:nth-child(3) { animation-delay: -.7s; } #bars i:nth-child(4) { animation-delay: -.15s; }
+  #bars.still i { animation: none; transform: scaleY(.25); }
+  @keyframes bar { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+  #title { font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; font-weight: 900; font-size: 46px; line-height: 1.08;
+    color: var(--title); text-shadow: 0 0 10px rgba(255,226,74,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #artist { font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: .04em; color: var(--artist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="place"><div id="card">
+  <div id="art"><span class="note">&#9835;</span></div>
+  <div id="words">
+    <div id="top"><div id="eyebrow"></div><div id="bars"><i></i><i></i><i></i><i></i></div></div>
+    <div id="title"></div>
+    <div id="artist"></div>
+  </div>
+</div></div></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var user = q.get("user") || "", key = q.get("key") || "", lb = q.get("lb") || "", demo = q.get("demo"), api = q.get("api");
+  var covers = {};         // Spotify track address -> its cover, once asked
+  var cfg = { x: 40, y: 900, scale: 1, eyebrow: "Now playing", idle: "hide", lastEyebrow: "Last played", stay: 0, every: 12, colours: {} };
+  var shown = "";          // the song the card holds now: artist, title and whether it is playing
+  var song = null;         // the newest answer: { title, artist, art, playing } or null for nothing
+  var lastGood = 0;        // when Last.fm last answered
+  var leaveAt = 0;         // with "stay": when the card leaves
+  var swapping = false, pollTimer = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // song.js: place, words, colours, behaviour
+  function readCfg() {
+    var s = document.createElement("script");
+    s.src = "song.js?t=" + Date.now();
+    s.onload = function () { if (window.SONG) { cfg = Object.assign({}, cfg, window.SONG); place(); draw(); schedule(); } s.remove(); };
+    s.onerror = function () { s.remove(); };   // a read that fails keeps what the card already has
+    document.head.appendChild(s);
+  }
+  function place() {
+    var p = $("place"), c = cfg.colours || {}, r = document.documentElement.style;
+    p.style.left = (Number(cfg.x) || 0) + "px"; p.style.top = (Number(cfg.y) || 0) + "px";
+    p.style.transform = "scale(" + (Number(cfg.scale) > 0 ? Number(cfg.scale) : 1) + ")";
+    r.setProperty("--back", c.back || "rgba(12,6,34,.92)"); r.setProperty("--edge", c.edge || "#ff4fd8");
+    r.setProperty("--glow", c.glow || "rgba(255,79,216,.45)"); r.setProperty("--eyebrow", c.eyebrow || "#1fe3ff");
+    r.setProperty("--title", c.title || "#ffe24a"); r.setProperty("--artist", c.artist || "#b9aee0");
+  }
+
+  // Last.fm: the newest track of this user; it carries nowplaying while it plays
+  function parse(j) {
+    var t = j && j.recenttracks && j.recenttracks.track;
+    if (Array.isArray(t)) t = t[0];
+    if (!t || !t.name) return null;
+    var art = "";
+    (t.image || []).forEach(function (im) { if (im && im["#text"]) art = im["#text"]; });   // the last one is the largest
+    if (/2a96cbd8b46e442fc41c2b86b821562f/.test(art)) art = "";                              // Last.fm's blank star
+    return { title: String(t.name), artist: String((t.artist && (t.artist["#text"] || t.artist.name)) || ""),
+             art: art, playing: !!(t["@attr"] && t["@attr"].nowplaying === "true") };
+  }
+  // ListenBrainz: the listen being played now, if any; the answer is public and needs no key
+  function parseLB(j) {
+    var l = j && j.payload && j.payload.listens && j.payload.listens[0], m = l && l.track_metadata;
+    if (!m || !m.track_name) return null;
+    var a = m.additional_info || {}, map = m.mbid_mapping || {};
+    var sp = [a.spotify_id, a.origin_url].filter(function (u) { return /^https:\/\/open\.spotify\.com\/track\//.test(u || ""); })[0] || "";
+    var mbid = a.release_mbid || map.caa_release_mbid || map.release_mbid || "";
+    return { title: String(m.track_name), artist: String(m.artist_name || ""), spotify: sp, playing: true,
+             art: mbid ? "https://coverartarchive.org/release/" + encodeURIComponent(mbid) + "/front-250" : "" };
+  }
+  // the cover of a Spotify track, from Spotify's public embed answer (no key); asked once a track
+  function cover(s) {
+    if (!s || !s.spotify) return Promise.resolve(s);
+    if (covers[s.spotify] !== undefined) { if (covers[s.spotify]) s.art = covers[s.spotify]; return Promise.resolve(s); }
+    return fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(s.spotify))
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { covers[s.spotify] = (j && j.thumbnail_url) || ""; if (covers[s.spotify]) s.art = covers[s.spotify]; return s; })
+      .catch(function () { return s; });
+  }
+  function pollLB() {
+    var url = api || ("https://api.listenbrainz.org/1/user/" + encodeURIComponent(lb) + "/playing-now");
+    fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { return cover(parseLB(j)); })
+      .then(function (s) { song = s; lastGood = Date.now(); draw(); })
+      .catch(function () { draw(); });
+  }
+  function poll() {
+    if (demo !== null) {
+      song = demo === "long"
+        ? { title: "A Sample Song Title That Runs On Much Longer Than The Card Is Wide", artist: "A Sample Artist With A Long Name, Another Artist & A Third One", art: "", playing: true }
+        : { title: "Sample Song", artist: "Sample Artist", art: "", playing: true };
+      lastGood = Date.now(); draw(); return;
+    }
+    if (lb) return pollLB();
+    if (!api && (!user || !key)) return;       // no address to ask: the card stays away
+    var url = api || ("https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&limit=1&format=json&user=" +
+      encodeURIComponent(user) + "&api_key=" + encodeURIComponent(key));
+    fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { if (j && j.error) throw new Error(j.message || j.error); song = parse(j); lastGood = Date.now(); draw(); })
+      .catch(function () { draw(); });          // a read that fails keeps the card as it is, for a while
+  }
+  function schedule() {
+    var every = Math.max(8, Number(cfg.every) || 12) * 1000;
+    if (pollTimer && pollTimer.every === every) return;
+    if (pollTimer) clearInterval(pollTimer.id);
+    pollTimer = { every: every, id: setInterval(poll, every) };
+  }
+
+  function want() {
+    // nothing heard from Last.fm for three minutes: leave, so an old song is not left standing
+    if (!song || (lastGood && Date.now() - lastGood > 180000)) return null;
+    if (!song.playing && cfg.idle !== "last") return null;
+    return song;
+  }
+  function fill(s) {
+    $("eyebrow").textContent = s.playing ? (cfg.eyebrow || "Now playing") : (cfg.lastEyebrow || "Last played");
+    $("bars").className = s.playing ? "" : "still";
+    $("title").textContent = s.title; $("artist").textContent = s.artist;
+    var a = $("art"); a.innerHTML = "";
+    if (s.art) { var im = new Image(); im.onerror = function () { a.innerHTML = '<span class="note">&#9835;</span>'; }; im.src = s.art; a.appendChild(im); }
+    else a.innerHTML = '<span class="note">&#9835;</span>';
+  }
+  function draw() {
+    if (swapping) return;
+    var s = want(), card = $("card");
+    var id = s ? [s.artist, s.title, s.playing ? 1 : 0].join("|") : "";
+    var stay = Number(cfg.stay) > 0 ? Number(cfg.stay) * 1000 : 0;
+    if (id !== shown) {
+      shown = id;
+      if (!s) { card.classList.remove("on"); return; }
+      leaveAt = stay ? Date.now() + stay + 500 : 0;
+      if (card.classList.contains("on")) {      // a new song: out, change, in
+        swapping = true; card.classList.remove("on");
+        setTimeout(function () { fill(s); card.classList.add("on"); swapping = false; }, 520);
+      } else { fill(s); card.classList.add("on"); }
+      return;
+    }
+    if (s) {
+      $("eyebrow").textContent = s.playing ? (cfg.eyebrow || "Now playing") : (cfg.lastEyebrow || "Last played");
+      if (stay && leaveAt && Date.now() > leaveAt) card.classList.remove("on");
+      else if (!stay && !card.classList.contains("on")) card.classList.add("on");
+    }
+  }
+
+  place(); readCfg(); poll(); schedule();
+  setInterval(readCfg, 15000);
+  setInterval(draw, 1000);
+})();
+</script>
+</body>
+</html>
