@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marathon rules card</title>
+<!--
+  HERA II marathon rules card. OBS browser source "BRS Marathon Rules Card", 1920x1080, placed at 0,0 with no
+  resizing in OBS: the card's place and size on the picture come from marathon.js beside this page (card.x,
+  card.y, card.scale), and so does every word on it. The page reads marathon.js every 15 s.
+  For checking only:  ?full=1  draws the card full screen, ignoring its place.
+  Hosted 2026-12-28 from the kit's MinecraftMarathon_Rules_Card.html (the colours of 2026-11-24, unchanged),
+  on the Director's word, so the card is changed from Shiro.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Chakra+Petch:wght@500;600;700&family=Pixelify+Sans:wght@700&family=Rubik:wght@500;600&display=swap">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
+  #place{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;visibility:hidden}
+  .frame{position:absolute;left:28px;top:28px;width:1864px;height:1004px;background:#5dbb3f;
+    clip-path:polygon(64px 0,calc(100% - 64px) 0,100% 64px,100% calc(100% - 64px),calc(100% - 64px) 100%,64px 100%,0 calc(100% - 64px),0 64px);
+    filter:drop-shadow(0 0 10px #5dbb3f)}
+  .card{position:absolute;left:8px;top:8px;right:8px;bottom:8px;background:#200c2a;
+    background-image:linear-gradient(#5dbb3f 0 22px,#7a5230 22px 30px,transparent 30px);
+    clip-path:polygon(60px 0,calc(100% - 60px) 0,100% 60px,100% calc(100% - 60px),calc(100% - 60px) 100%,60px 100%,0 calc(100% - 60px),0 60px);
+    box-sizing:border-box;padding:66px 64px 44px 64px;color:#f6f2ff;font-family:"Rubik","Chakra Petch","Segoe UI",sans-serif}
+  .eyebrow{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:26px;letter-spacing:.24em;color:#1fe3ff;text-transform:uppercase}
+  h1{margin:10px 0 0 0;font-family:"Pixelify Sans","Big Shoulders Display",Impact,sans-serif;font-weight:700;
+    font-size:118px;line-height:.95;color:#f6f2ff;text-shadow:6px 6px 0 #3f7d2a;white-space:nowrap}
+  .tag{margin-top:14px;font-size:36px;font-weight:600}
+  .clock{position:absolute;right:64px;top:96px;width:432px;text-align:center}
+  .clockbox{background:#170c3d;border:2px solid #3b2a7a;padding:8px 0 4px;font-family:"Big Shoulders Display",Impact,sans-serif;
+    font-weight:900;font-size:124px;line-height:1;color:#ffe24a;text-shadow:0 0 14px #ffe24a,0 0 30px rgba(255,226,74,.6)}
+  .clockcap{display:flex;justify-content:space-between;margin-top:12px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:22px;letter-spacing:.12em}
+  .clockcap .l{color:#b9aee0}.clockcap .r{color:#1fe3ff}
+  .cols{display:flex;gap:40px;margin-top:40px}
+  .left{width:960px}.right{flex:1}
+  h2{margin:0 0 14px 0;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:26px;letter-spacing:.24em;color:#1fe3ff;text-transform:uppercase}
+  .right h2 + .box + h2, .right .box + h2{margin-top:30px}
+  p{margin:0;font-size:29px;line-height:1.3}
+  table{width:100%;border-collapse:collapse;margin-top:20px;border:2px solid #3b2a7a}
+  th{background:#5dbb3f;color:#170c3d;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:22px;letter-spacing:.14em;text-transform:uppercase;text-align:left;padding:10px 16px}
+  th:last-child{text-align:right}
+  td{padding:4px 16px;font-size:30px;font-weight:500;height:62px}
+  tr:nth-child(odd) td{background:#1d1047}tr:nth-child(even) td{background:#231556}
+  td.v{text-align:right;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:52px;color:#ffe24a;text-shadow:0 0 10px rgba(255,226,74,.7)}
+  .box{background:#170c3d;border:2px solid #3b2a7a;padding:10px 20px 12px;margin-top:14px}
+  .box .k{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:46px;line-height:1;color:#ffe24a;text-shadow:0 0 10px rgba(255,226,74,.7)}
+  .box .d{font-size:27px;margin-top:4px}
+  .box.dia{border-color:#1fe3ff;box-shadow:0 0 10px rgba(31,227,255,.45)}
+  .box.dia .k{color:#1fe3ff;text-shadow:0 0 10px rgba(31,227,255,.6)}
+</style>
+</head>
+<body>
+<div id="place"><div class="frame"><div class="card" id="card"></div></div></div>
+<script>
+(function () {
+  var full = new URLSearchParams(location.search).get("full") !== null, shown = "";
+  function el(tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text !== undefined) d.textContent = text; return d; }
+  // Every word is placed as text, never as markup. The card is drawn again only when marathon.js changes.
+  function render(c) {
+    var key = JSON.stringify(c); if (key === shown) return; shown = key;
+    var place = document.getElementById("place"), card = document.getElementById("card");
+    var s = Number(c.scale) > 0 ? Number(c.scale) : 1;
+    place.style.transform = full ? "none" : "translate(" + (Number(c.x) || 0) + "px," + (Number(c.y) || 0) + "px) scale(" + s + ")";
+    card.textContent = "";
+    card.appendChild(el("div", "eyebrow", c.eyebrow));
+    card.appendChild(el("h1", "", c.title));
+    card.appendChild(el("div", "tag", c.tag));
+    var clock = el("div", "clock"); clock.appendChild(el("div", "clockbox", c.clock));
+    var cap = el("div", "clockcap"); cap.appendChild(el("span", "l", c.clockLeft)); cap.appendChild(el("span", "r", c.clockRight));
+    clock.appendChild(cap); card.appendChild(clock);
+    var cols = el("div", "cols"), left = el("div", "left"), right = el("div", "right");
+    left.appendChild(el("h2", "", c.howHeading)); left.appendChild(el("p", "", c.how));
+    var table = el("table"), head = el("tr");
+    (c.tableHead || []).forEach(function (h) { head.appendChild(el("th", "", h)); }); table.appendChild(head);
+    (c.rows || []).forEach(function (r) { var tr = el("tr"); tr.appendChild(el("td", "", r[0])); tr.appendChild(el("td", "v", r[1])); table.appendChild(tr); });
+    left.appendChild(table);
+    (c.boxes || []).forEach(function (b) {
+      right.appendChild(el("h2", "", b.heading));
+      var box = el("div", "box" + (b.cyan ? " dia" : "")); box.appendChild(el("div", "k", b.big)); box.appendChild(el("div", "d", b.line)); right.appendChild(box);
+    });
+    cols.appendChild(left); cols.appendChild(right); card.appendChild(cols);
+    place.style.visibility = "visible";
+  }
+  function read() {
+    var s = document.createElement("script");
+    s.src = "marathon.js?t=" + Date.now();
+    s.onload = function () { if (window.MARATHON && window.MARATHON.card) render(window.MARATHON.card); s.remove(); };
+    s.onerror = function () { s.remove(); };   // a read that fails keeps the card as it is
+    document.head.appendChild(s);
+  }
+  read();
+  setInterval(read, 15000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marathon live strip</title>
+<!--
+  HERA II marathon live strip. OBS browser source "BRS Marathon Live Strip", 1920x140.
+  It fills by time on air since the go-live moment, and reads marathon.js beside this page every 15 s:
+  the go-live moment, the clock reading (optional) and the marks. Nothing here needs editing for a marathon.
+  For checking only:
+    ?test=20                              shows 20 hours on air, ignoring the clock
+    ?start=2026-12-28T12:00:00-06:00      uses this go-live moment in place of marathon.js
+  Hosted 2026-12-28 from the kit's minecraft-marathon-live-strip.html (the colours of 2026-11-24, unchanged),
+  on the Director's word, so the strip is set from Shiro.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Chakra+Petch:wght@600;700&display=swap">
+<style>
+  html, body { margin: 0; background: transparent; }
+  .strip { width: 1920px; height: 140px; box-sizing: border-box; padding: 12px 64px; position: relative;
+    background: rgba(12,6,34,.92); border-top: 2px solid #5dbb3f; box-shadow: 0 -8px 22px rgba(93,187,63,.45);
+    font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif; color: #f6f2ff; }
+  .inner { position: relative; width: 1792px; height: 114px; }
+  .label { position: absolute; bottom: 32px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .label.first { transform: none; align-items: flex-start; }
+  .label.last { transform: translateX(-100%); align-items: flex-end; }
+  .h { font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; font-size: 50px; line-height: 1; font-weight: 900; color: #1fe3ff; text-shadow: 0 0 8px rgba(31,227,255,.55); }
+  .sub { font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #b9aee0; min-height: 28.6px; }
+  .label.first .h { color: #b9aee0; text-shadow: none; }
+  .label.last .h { color: #5dbb3f; text-shadow: 0 0 8px #5dbb3f, 0 0 22px #5dbb3f; }
+  .label.last .sub { color: #f6f2ff; }
+  .label.named .sub { color: #ffe24a; }
+  .lit .h { color: #ffe24a; text-shadow: 0 0 14px #ffe24a, 0 0 30px #ffe24a; }
+  .track { position: absolute; left: 0; top: 86px; width: 1792px; height: 24px; box-sizing: border-box; background: #170c3d; border: 2px solid #3b2a7a; }
+  .fill { position: absolute; left: 0; top: 0; height: 100%; width: 0%;
+    background: repeating-linear-gradient(-45deg, #5dbb3f 0px, #5dbb3f 14px, #170c3d 14px, #170c3d 24px);
+    box-shadow: 0 0 8px #5dbb3f, 0 0 22px #5dbb3f; }
+  .cap { position: absolute; right: -3px; top: -6px; width: 6px; height: 32px; background: #ffe24a; box-shadow: 0 0 14px #ffe24a, 0 0 30px #ffe24a; }
+  .dia { position: absolute; top: 89px; width: 18px; height: 18px; transform: translateX(-50%) rotate(45deg); background: #1fe3ff; box-shadow: 0 0 8px rgba(31,227,255,.55); }
+  .dia.lit { background: #ffe24a; box-shadow: 0 0 14px #ffe24a, 0 0 30px #ffe24a; }
+  .banked { position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: rgba(255,226,74,.48); border-right: 4px solid #ffe24a; box-shadow: 0 0 10px rgba(255,226,74,.45); box-sizing: border-box; }
+  .dia.sec:not(.lit) { background: #170c3d; border: 3px solid #ffe24a; box-sizing: border-box; box-shadow: 0 0 10px rgba(255,226,74,.7); }
+  .label.sec:not(.lit) .sub { color: #ffe24a; }
+  .wall { position: absolute; left: 100%; top: 80px; width: 10px; height: 36px; transform: translateX(-100%); background: #5dbb3f; box-shadow: 0 0 8px #5dbb3f, 0 0 22px #5dbb3f; }
+</style>
+</head>
+<body>
+<div class="strip"><div class="inner" id="inner">
+  <div class="track"><div class="banked" id="banked"></div><div class="fill" id="fill"><div class="cap"></div></div></div>
+  <div class="wall"></div>
+</div></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var urlStart = q.get("start") ? Date.parse(q.get("start")) : NaN;
+  var test = q.get("test") !== null ? Number(q.get("test")) : NaN;
+  var start = urlStart, bankedEnd = NaN, hours = 48, drawn = "";
+
+  function el(cls, text) { var d = document.createElement("div"); d.className = cls; if (text !== undefined) d.textContent = text; return d; }
+  function label(cls, big, small, left, at) {
+    var l = el("label" + cls); l.style.left = left + "%"; if (at !== undefined) l.setAttribute("data-at", at);
+    l.appendChild(el("h", big)); l.appendChild(el("sub", small || "\u00a0")); return l;
+  }
+  // The marks are drawn again only when they change in marathon.js
+  function marks(s) {
+    var key = JSON.stringify(s); if (key === drawn) return; drawn = key;
+    var inner = document.getElementById("inner");
+    inner.querySelectorAll(".label, .dia").forEach(function (x) { x.remove(); });
+    hours = Number(s.hours) > 0 ? Number(s.hours) : 48;
+    var track = inner.querySelector(".track");
+    if (s.first) inner.insertBefore(label(" first", s.first.big, s.first.small, 0), track);
+    (s.marks || []).forEach(function (m) {
+      var left = Number(m.at) / hours * 100;
+      inner.insertBefore(label(m.small ? " named" : "", m.big, m.small, left, m.at), track);
+      var d = el("dia"); d.style.left = left + "%"; d.setAttribute("data-at", m.at); inner.appendChild(d);
+    });
+    if (s.last) inner.insertBefore(label(" last", s.last.big, s.last.small, 100), track);
+  }
+  function read() {
+    var s = document.createElement("script");
+    s.src = "marathon.js?t=" + Date.now();
+    s.onload = function () {
+      var m = window.MARATHON;
+      if (m) {
+        if (m.strip) marks(m.strip);
+        if (isNaN(urlStart)) start = m.start ? Date.parse(m.start) : NaN;
+        var b = m.banked; bankedEnd = NaN;
+        if (b && b.clock && b.at) {
+          var p = String(b.clock).split(":").map(Number);
+          bankedEnd = Date.parse(b.at) + ((p[0] * 60 + p[1]) * 60 + (p[2] || 0)) * 1000;
+        }
+      }
+      draw(); s.remove();
+    };
+    s.onerror = function () { s.remove(); };   // a read that fails keeps what the strip already shows
+    document.head.appendChild(s);
+  }
+  function onAir() { if (!isNaN(test)) return test; if (isNaN(start)) return 0; return Math.max(0, (Date.now() - start) / 3600000); }
+  function secured() { if (!isNaN(test)) return test; if (isNaN(start) || isNaN(bankedEnd)) return 0; return Math.max(0, (bankedEnd - start) / 3600000); }
+  function draw() {
+    var h = Math.min(hours, onAir());
+    var sec = Math.min(hours, Math.max(h, secured()));
+    document.getElementById("fill").style.width = (h / hours * 100) + "%";
+    document.getElementById("banked").style.width = (sec / hours * 100) + "%";
+    document.querySelectorAll("[data-at]").forEach(function (x) {
+      var at = Number(x.getAttribute("data-at"));
+      x.classList.toggle("lit", h >= at);
+      x.classList.toggle("sec", sec >= at);
+    });
+  }
+  read();
+  setInterval(read, 15000);
+  setInterval(draw, 5000);
+})();
+</script>
+</body>
+</html>

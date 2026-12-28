@@ -22,6 +22,8 @@ A change committed to `main` is published by GitHub Pages and shows on stream wi
 | Class reference: beach ball loop | `class/beachball.html` | 1920 x 1080 |
 | Class reference: horse in motion | `class/horse.html` | 1920 x 1080 |
 | Hopper's Box card | `box/box-card.html?channel=NAME` | 900 x 1000 |
+| Marathon live strip | `marathon/strip.html` | 1920 x 140 |
+| Marathon rules card | `marathon/rules-card.html` | 1920 x 1080 |
 | Credits (a web page for viewers, not an OBS source) | `credits/` | any |
 
 ## What changes what
@@ -29,6 +31,7 @@ A change committed to `main` is published by GitHub Pages and shows on stream wi
 - **Announcements:** edit `announcements/announcements.js`. The card reads it every 10 seconds.
 - **Hopper's Box card:** edit `box/box.js`: the wording, the chat command, how long the card stays and the gap between showings. The card reads it every 30 seconds. `box/box-card.html?hold=1` keeps the card up for checking.
 - **Tournament:** edit `tournament/overlay.json`. The six pages read it every 15 seconds.
+- **Marathon:** edit `marathon/marathon.js`: the go-live moment the strip counts from, the strip's marks, and the rules card's words and its place on the screen. Both pages read it every 15 seconds. `marathon/strip.html?test=20` shows the strip at 20 hours for checking; `marathon/rules-card.html?full=1` shows the card full screen.
 
 ## What does not belong here
 
