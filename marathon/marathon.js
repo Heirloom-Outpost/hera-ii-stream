@@ -11,7 +11,8 @@
 //            scale 1 = full screen) and every word on it
 //
 // Built 2026-12-28 in HERA II's session, on the Director's word: the marathon's pieces are changed from
-// Shiro like the rest of HERA II Remote. The words are November's, unchanged.
+// Shiro like the rest of HERA II Remote. The card's words are December's (2026-12-28): the thank-you marathon,
+// no clock, beds. The strip rests this marathon: its marks below are November's and its source stays hidden.
 window.MARATHON = {
   start: "",
   banked: null,
@@ -30,26 +31,30 @@ window.MARATHON = {
 
   card: {
     x: 597, y: 168, scale: 0.689,
-    eyebrow: "Subathon rules",
+    eyebrow: "Marathon rules",
     title: "MINECRAFT MARATHON",
-    tag: "Your support keeps the world running.",
-    clock: "8:00:00",
-    clockLeft: "STARTS AT 8:00",
-    clockRight: "HARD CAP 48H",
+    tag: "Streaming to say thank you.",
+    // the box at the top right (the clock's box in November) and the two words under it
+    clock: "50 BEDS",
+    clockLeft: "$5 = 1 BED",
+    clockRight: "TO JAPAN",
     howHeading: "How it works",
-    how: "The clock starts at 8 hours. Your support adds time. When it hits zero, the marathon ends. Hard cap at 48 hours.",
-    tableHead: ["Support", "Time added"],
+    how: "No clock. Streaming for as long as it feels good, up to 48 hours across the week. The trek: 60,000 blocks to the far northwest corner of BBQ SMP. At the end, a little build with a sign that says Japan.",
+    tableHead: ["Support", "Beds"],
     rows: [
-      ["Tier 1 / gift / Prime sub", "+15 MIN"],
-      ["Tier 2 sub", "+30 MIN"],
-      ["Tier 3 sub", "+75 MIN"],
-      ["100 bits", "+3 MIN"],
-      ["Tip", "+3 MIN PER $1"]
+      ["Tier 1 / gift / Prime sub", "\u00BD BED"],
+      ["Tier 2 sub", "1 BED"],
+      ["Tier 3 sub", "2\u00BD BEDS"],
+      ["500 bits", "1 BED"],
+      ["$5 tip", "1 BED"]
     ],
     // the boxes on the right, top to bottom; cyan: true gives a box the cyan edge
     boxes: [
-      { heading: "Gift subs", big: "35% OFF 5+ GIFTS", line: "Gift 5 or more Tier 1 subs for 35% less, all marathon long.", cyan: true },
-      { heading: "The wheel", big: "1 SUB · 350 BITS · $5 TIP = 1 SPIN", line: "Double spins in Happy Hour." }
-    ]
+      { heading: "Beds", big: "EVERY $5 = A BED AND YOUR SIGN", line: "For the first $250 of the week, because that's what goes to Japan. Tip one over and your name goes on two.", cyan: true },
+      { heading: "The inn", big: "5+ BEDS = YOUR INN", line: "Your beds go down together, as one build in your name. Gifted a sub? !claim a bed in it." },
+      { heading: "Getting beds", big: "PACK \u00B7 CRAFT \u00B7 VILLAGES", line: "Last resort: teleport to spawn, bring back the bed and only the bed, return to the same spot." }
+    ],
+    // one small line at the foot of the card; leave it out or empty for none
+    note: "If you want your own sign, just ask."
   }
 };

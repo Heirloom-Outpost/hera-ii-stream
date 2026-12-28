@@ -47,6 +47,7 @@
   .box .d{font-size:27px;margin-top:4px}
   .box.dia{border-color:#1fe3ff;box-shadow:0 0 10px rgba(31,227,255,.45)}
   .box.dia .k{color:#1fe3ff;text-shadow:0 0 10px rgba(31,227,255,.6)}
+  .note{position:absolute;left:64px;width:960px;bottom:26px;text-align:left;font-size:26px;font-weight:500;color:#b9aee0}
 </style>
 </head>
 <body>
@@ -79,6 +80,7 @@
       var box = el("div", "box" + (b.cyan ? " dia" : "")); box.appendChild(el("div", "k", b.big)); box.appendChild(el("div", "d", b.line)); right.appendChild(box);
     });
     cols.appendChild(left); cols.appendChild(right); card.appendChild(cols);
+    if (c.note) card.appendChild(el("div", "note", c.note));
     place.style.visibility = "visible";
   }
   function read() {
