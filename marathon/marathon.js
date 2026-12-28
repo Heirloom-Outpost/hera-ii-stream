@@ -13,7 +13,7 @@
 // Built 2026-12-28 in HERA II's session, on the Director's word: the marathon's pieces are changed from
 // Shiro like the rest of HERA II Remote. The words are November's, unchanged.
 window.MARATHON = {
-  start: "",
+  start: "2026-12-27T12:16:33-06:00",
   banked: null,
 
   strip: {
