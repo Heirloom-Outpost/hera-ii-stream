@@ -2,6 +2,8 @@
 // The page (index.html beside this file) reads this file again every 15 seconds.
 //
 //   x, y, scale   where the card sits on the 1920x1080 picture (x, y = its top left corner; scale 1 = full size)
+//   width         the card's width before scale; 0 = it fits its words. 698 at scale 0.59 is 412 on the picture:
+//                 the game camera's width, with the card's left edge on the camera's (x 1480)
 //   eyebrow       the small words over the title while a song plays
 //   idle          what to do when nothing is playing: "hide" (the card leaves) or "last" (it stays, under lastEyebrow;
 //                 Last.fm only)
@@ -16,7 +18,7 @@
 //   .../song/?spotify=<Client ID of your own Spotify app>
 // (or ?user=<Last.fm user name>&key=<Last.fm API key>, or ?lb=<ListenBrainz user name>)
 window.SONG = {
-  x: 40, y: 900, scale: 1,
+  x: 1480, y: 660, scale: 0.59, width: 698,
   eyebrow: "Now playing",
   idle: "hide",
   lastEyebrow: "Last played",

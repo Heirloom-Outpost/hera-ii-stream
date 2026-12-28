@@ -71,7 +71,7 @@
       SP_NOW = "https://api.spotify.com/v1/me/player/currently-playing", SP_KEY = "hera.song.spotify";
   var spWait = 0, spRefreshing = null, spNeedsConnect = false, mouseAt = 0;
   var covers = {};         // Spotify track address -> its cover, once asked
-  var cfg = { x: 40, y: 900, scale: 1, eyebrow: "Now playing", idle: "hide", lastEyebrow: "Last played", stay: 0, every: 12, colours: {} };
+  var cfg = { x: 40, y: 900, scale: 1, width: 0, eyebrow: "Now playing", idle: "hide", lastEyebrow: "Last played", stay: 0, every: 12, colours: {} };
   var shown = "";          // the song the card holds now: artist, title and whether it is playing
   var song = null;         // the newest answer: { title, artist, art, playing } or null for nothing
   var lastGood = 0;        // when Last.fm last answered
@@ -91,6 +91,8 @@
     var p = $("place"), c = cfg.colours || {}, r = document.documentElement.style;
     p.style.left = (Number(cfg.x) || 0) + "px"; p.style.top = (Number(cfg.y) || 0) + "px";
     p.style.transform = "scale(" + (Number(cfg.scale) > 0 ? Number(cfg.scale) : 1) + ")";
+    var w = Number(cfg.width) > 0 ? Number(cfg.width) + "px" : "", k = $("card").style;   // width 0 = the card fits its words
+    k.width = w; k.minWidth = w; k.maxWidth = w;
     r.setProperty("--back", c.back || "rgba(12,6,34,.92)"); r.setProperty("--edge", c.edge || "#ff4fd8");
     r.setProperty("--glow", c.glow || "rgba(255,79,216,.45)"); r.setProperty("--eyebrow", c.eyebrow || "#1fe3ff");
     r.setProperty("--title", c.title || "#ffe24a"); r.setProperty("--artist", c.artist || "#b9aee0");
