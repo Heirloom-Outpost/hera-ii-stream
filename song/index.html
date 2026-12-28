@@ -20,7 +20,10 @@
     ?demo=1          shows a sample song, asks Last.fm nothing
     ?demo=long       the same with a very long title and artist
     ?api=<address>   reads that address in place of the service's
-    ?setup=1         with ?spotify=: shows the "connect Spotify" card without waiting for the mouse
+    ?setup=1         with ?spotify=: shows the "connect Spotify" card without waiting for the mouse, at the top left.
+                     If the sign-in cannot be done inside OBS, open this page with ?setup=1 in an ordinary browser,
+                     sign in there, then click "copy the address for OBS": the copied address carries the sign-in
+                     to the source (after a #, which is never sent to this site). Treat that address as a key.
 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Chakra+Petch:wght@600;700&display=swap">
 <style>
@@ -49,6 +52,12 @@
   #connect { display: none; position: absolute; left: 0; top: 0; box-sizing: border-box; height: 136px; width: 640px; padding: 22px 30px; cursor: pointer;
     background: var(--back); border: 2px dashed var(--eyebrow); font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif; color: #f6f2ff; }
   #connect.on { display: block; }
+  #carry { display: none; position: absolute; left: 0; top: 160px; box-sizing: border-box; width: 640px; padding: 22px 30px; cursor: pointer;
+    background: var(--back); border: 2px dashed var(--title); font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif; color: #f6f2ff; }
+  #carry.on { display: block; }
+  #carry b { display: block; font-size: 20px; letter-spacing: .22em; text-transform: uppercase; color: var(--eyebrow); }
+  #carry span { display: block; margin-top: 8px; font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 900; font-size: 40px; line-height: 1.05; color: var(--title); }
+  #carry small { display: block; margin-top: 10px; font-size: 18px; line-height: 1.3; color: var(--artist); }
   #connect b { display: block; font-size: 20px; letter-spacing: .22em; text-transform: uppercase; color: var(--eyebrow); }
   #connect span { display: block; margin-top: 8px; font-family: "Big Shoulders Display", Impact, sans-serif; font-weight: 900; font-size: 44px; line-height: 1; color: var(--title); }
   #artist { font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: .04em; color: var(--artist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -62,7 +71,7 @@
     <div id="title"></div>
     <div id="artist"></div>
   </div>
-</div><div id="connect"><b>Song card</b><span>Click here to connect Spotify</span></div></div></div>
+</div><div id="connect"><b>Song card</b><span>Click here to connect Spotify</span></div><div id="carry"><b>Signed in</b><span>Click here to copy the address for OBS</span><small>Then paste it as the song source's URL. This browser forgets the sign-in once it is copied.</small></div></div></div>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
@@ -89,8 +98,9 @@
   }
   function place() {
     var p = $("place"), c = cfg.colours || {}, r = document.documentElement.style;
-    p.style.left = (Number(cfg.x) || 0) + "px"; p.style.top = (Number(cfg.y) || 0) + "px";
-    p.style.transform = "scale(" + (Number(cfg.scale) > 0 ? Number(cfg.scale) : 1) + ")";
+    var setup = q.get("setup") === "1";      // setup mode: top left, full size, whatever song.js says
+    p.style.left = (setup ? 40 : Number(cfg.x) || 0) + "px"; p.style.top = (setup ? 40 : Number(cfg.y) || 0) + "px";
+    p.style.transform = "scale(" + (!setup && Number(cfg.scale) > 0 ? Number(cfg.scale) : 1) + ")";
     var w = Number(cfg.width) > 0 ? Number(cfg.width) + "px" : "", k = $("card").style;   // width 0 = the card fits its words
     k.width = w; k.minWidth = w; k.maxWidth = w;
     r.setProperty("--back", c.back || "rgba(12,6,34,.92)"); r.setProperty("--edge", c.edge || "#ff4fd8");
@@ -143,6 +153,30 @@
   function b64url(buf) { var s = ""; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function here() { return location.origin + location.pathname; }     // the Redirect URI: this page, without the ?...
   function form(o) { return { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o) }; }
+  // A sign-in carried in the address after a #: taken once, then the source keeps its own renewed copy.
+  // A new carried address always wins over what is stored; the same one never overrides its renewed copy.
+  function spCarried() {
+    var m = /(?:^#|&)rt=([^&]+)/.exec(location.hash || ""); if (!m || !sp) return;
+    var rt = decodeURIComponent(m[1]), o = null; try { o = JSON.parse(localStorage.getItem(SP_KEY) || "null"); } catch (e) {}
+    if (!(o && o.client === sp && o.from === rt)) spSave({ client: sp, access: "", refresh: rt, until: 0, from: rt });
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
+  var carried = false;
+  function carryCard() {
+    var o = spLoad(), show = !!sp && !api && q.get("setup") === "1" && (carried || !!(o && o.refresh && !spNeedsConnect));
+    $("carry").classList.toggle("on", show);
+  }
+  function carry() {
+    if (carried) return; var o = spLoad(); if (!o || !o.refresh) return;
+    var url = here() + "?spotify=" + encodeURIComponent(sp) + "#rt=" + encodeURIComponent(o.refresh);
+    var done = function () {
+      carried = true; try { localStorage.removeItem(SP_KEY); } catch (e) {}
+      $("carry").querySelector("b").textContent = "Copied"; $("carry").querySelector("span").textContent = "Paste it as the song source's URL in OBS";
+      $("carry").querySelector("small").textContent = "This browser has forgotten the sign-in. You can close this tab."; carryCard();
+    };
+    var fail = function () { $("carry").querySelector("small").textContent = "The copy did not work in this browser. Nothing was changed; try another browser."; };
+    try { navigator.clipboard.writeText(url).then(done, fail); } catch (e) { fail(); }
+  }
   function spConnect() {    // off to Spotify's own sign-in page; it sends the browser back here with a one-time code
     var verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
     crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function (d) {
@@ -197,7 +231,8 @@
     if (Date.now() < spWait) return;
     if (api) { spRead(api, "").catch(function () { draw(); }); return; }
     spToken().then(function (tok) {
-      spNeedsConnect = !tok; connectCard();
+      spNeedsConnect = !tok && !carried; connectCard(); carryCard();
+      if (carried) { song = null; return; }
       if (tok) return spRead(SP_NOW, tok);
     }).catch(function () { draw(); });
   }
@@ -268,6 +303,8 @@
   }
 
   if (spReturn()) return;
+  spCarried();
+  $("carry").addEventListener("click", carry);
   document.addEventListener("mousemove", function () { mouseAt = Date.now(); connectCard(); });
   $("connect").addEventListener("click", function () { if (sp && spNeedsConnect) spConnect(); });
   setInterval(connectCard, 2000);
