@@ -49,6 +49,8 @@
   @keyframes bar { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
   #title { font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; font-weight: 900; font-size: 46px; line-height: 1.08;
     color: var(--title); text-shadow: 0 0 10px rgba(255,226,74,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #title.run, #artist.run { text-overflow: clip; }
+  #title.run span, #artist.run span { display: inline-block; will-change: transform; }
   #connect { display: none; position: absolute; left: 0; top: 0; box-sizing: border-box; height: 136px; width: 640px; padding: 22px 30px; cursor: pointer;
     background: var(--back); border: 2px dashed var(--eyebrow); font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif; color: #f6f2ff; }
   #connect.on { display: block; }
@@ -92,7 +94,7 @@
   function readCfg() {
     var s = document.createElement("script");
     s.src = "song.js?t=" + Date.now();
-    s.onload = function () { if (window.SONG) { cfg = Object.assign({}, cfg, window.SONG); place(); draw(); schedule(); } s.remove(); };
+    s.onload = function () { if (window.SONG) { cfg = Object.assign({}, cfg, window.SONG); place(); draw(); schedule(); fitIfChanged(); } s.remove(); };
     s.onerror = function () { s.remove(); };   // a read that fails keeps what the card already has
     document.head.appendChild(s);
   }
@@ -272,10 +274,35 @@
     if (!song.playing && cfg.idle !== "last") return null;
     return song;
   }
+  // A title or artist too long for the card slides to its end and back, resting at each end, so all of it can be read.
+  // A line that fits stays still. song.js: scroll ("on" or "off"), scrollSpeed, scrollRest. With "off" a long line ends in "...".
+  var slides = {}, fitKey = "";
+  function line(id, text) { var el = $(id), t = document.createElement("span"); t.textContent = text; el.textContent = ""; el.appendChild(t); }
+  function fit(id) {
+    var el = $(id), t = el.firstChild;
+    if (slides[id]) { try { slides[id].cancel(); } catch (e) {} slides[id] = null; }
+    el.classList.remove("run");
+    if (!t || !t.animate || cfg.scroll === "off") return;
+    var over = el.scrollWidth - el.clientWidth;
+    if (over < 6) return;
+    var speed = Math.max(10, Number(cfg.scrollSpeed) || 60), rest = Math.max(0.5, Number(cfg.scrollRest) || 2.5) * 1000;
+    var go = over / speed * 1000, all = 2 * rest + 2 * go, to = "translateX(" + (-over) + "px)";
+    el.classList.add("run");
+    slides[id] = t.animate([
+      { transform: "translateX(0)", offset: 0 }, { transform: "translateX(0)", offset: rest / all },
+      { transform: to, offset: (rest + go) / all }, { transform: to, offset: (2 * rest + go) / all },
+      { transform: "translateX(0)", offset: 1 }], { duration: all, iterations: Infinity });
+  }
+  function fitAll() { fit("title"); fit("artist"); }
+  function fitSoon() { requestAnimationFrame(fitAll); }
+  function fitIfChanged() {      // song.js is read every 15 seconds: start the slide again only when what it depends on changed
+    var k = [cfg.width, cfg.scale, cfg.scroll, cfg.scrollSpeed, cfg.scrollRest].join("|");
+    if (k !== fitKey) { fitKey = k; fitSoon(); }
+  }
   function fill(s) {
     $("eyebrow").textContent = s.playing ? (cfg.eyebrow || "Now playing") : (cfg.lastEyebrow || "Last played");
     $("bars").className = s.playing ? "" : "still";
-    $("title").textContent = s.title; $("artist").textContent = s.artist;
+    line("title", s.title); line("artist", s.artist); fitSoon();
     var a = $("art"); a.innerHTML = "";
     if (s.art) { var im = new Image(); im.onerror = function () { a.innerHTML = '<span class="note">&#9835;</span>'; }; im.src = s.art; a.appendChild(im); }
     else a.innerHTML = '<span class="note">&#9835;</span>';
@@ -311,6 +338,7 @@
   place(); readCfg(); poll(); schedule();
   setInterval(readCfg, 15000);
   setInterval(draw, 1000);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);    // the card's own font changes how wide a line is
 })();
 </script>
 </body>

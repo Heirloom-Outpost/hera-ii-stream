@@ -12,6 +12,9 @@
 //                 at each new song, then leaves
 //   every         seconds between reads of Last.fm or ListenBrainz (8 at the least)
 //   everySpotify  seconds between reads of Spotify itself (3 at the least)
+//   scroll        "on" = a title or artist too long for the card slides to its end and back; "off" = it ends in "..."
+//   scrollSpeed   how fast it slides, in card pixels a second (before scale)
+//   scrollRest    seconds it rests at each end
 //   colours       the card's colours
 //
 // Who is listening is NOT here. It rides in the OBS source's own address:
@@ -25,6 +28,9 @@ window.SONG = {
   stay: 0,
   every: 12,
   everySpotify: 5,
+  scroll: "on",
+  scrollSpeed: 60,
+  scrollRest: 2.5,
   colours: {
     back: "rgba(12,6,34,.92)",
     edge: "#ff4fd8",
