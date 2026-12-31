@@ -21,7 +21,7 @@ window.MARATHON = {
   // (With no "at", the strip counts hours on air from "start", as it did in November.)
   strip: {
     hours: 100,
-    at: 37,
+    at: 38,
     first: { big: "BEDS", small: "THE TREK" },
     marks: [
       { at: 20, big: "20" },
