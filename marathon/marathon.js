@@ -35,6 +35,14 @@ window.MARATHON = {
 
   card: {
     x: 597, y: 168, scale: 0.689,
+    // the short card: when "short" is here it is drawn instead of everything below it
+    short: {
+      title: "MINECRAFT MARATHON",
+      big: "$2.50 = A BED AND YOUR SIGN",
+      rows: [["Sub / gift / Prime", "1 BED"], ["Tier 2", "2 BEDS"], ["Tier 3", "5 BEDS"], ["500 bits", "2 BEDS"]],
+      foot: "ALL 100 BEDS, ONE INN",
+      more: "!mcm26 for more"
+    },
     eyebrow: "Marathon rules",
     title: "MINECRAFT MARATHON",
     tag: "Streaming to say thank you.",
@@ -55,7 +63,7 @@ window.MARATHON = {
     // the boxes on the right, top to bottom; cyan: true gives a box the cyan edge
     boxes: [
       { heading: "Beds", big: "EVERY $2.50 = A BED AND YOUR SIGN", line: "For the first $250 of the week, because that's what goes to Japan. Tip one over and your name goes on two.", cyan: true },
-      { heading: "The inn", big: "5+ BEDS = YOUR INN", line: "Your beds go down together, as one build in your name. Gifted a sub? !claim a bed in it." },
+      { heading: "The inn", big: "ALL 100 BEDS, ONE INN", line: "Every bed goes in one big inn on the trek. Gifted a sub? !claim a bed in it." },
       { heading: "Getting beds", big: "PACK \u00B7 CRAFT \u00B7 VILLAGES", line: "Last resort: teleport to spawn, bring back the bed and only the bed, return to the same spot." }
     ],
     // one small line at the foot of the card; leave it out or empty for none

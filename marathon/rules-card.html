@@ -48,6 +48,21 @@
   .box.dia{border-color:#1fe3ff;box-shadow:0 0 10px rgba(31,227,255,.45)}
   .box.dia .k{color:#1fe3ff;text-shadow:0 0 10px rgba(31,227,255,.6)}
   .note{position:absolute;left:64px;width:960px;bottom:26px;text-align:left;font-size:26px;font-weight:500;color:#b9aee0}
+  /* the short card (card.short in marathon.js): same colours, same place and size as the full card, few words, so it reads when it is made small.
+     Drawn 636 x 342 and enlarged to the full card's 1864 x 1004. */
+  .sframe{position:absolute;left:28px;top:28px;width:636px;height:342.6px;transform:scale(2.9308);transform-origin:0 0;background:#5dbb3f;padding:3px;box-sizing:border-box;filter:drop-shadow(0 0 5px #5dbb3f);
+    clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px)}
+  .scard{background:#200c2a linear-gradient(#5dbb3f 0 8px,#7a5230 8px 11px,transparent 11px);height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;padding:25px 26px 18px;color:#f6f2ff;font-family:"Rubik","Segoe UI",sans-serif;
+    clip-path:polygon(21px 0,calc(100% - 21px) 0,100% 21px,100% calc(100% - 21px),calc(100% - 21px) 100%,21px 100%,0 calc(100% - 21px),0 21px)}
+  .scard h1{margin:0;font-size:55px;text-shadow:3px 3px 0 #3f7d2a}
+  .sbig{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:52px;line-height:1;color:#ffe24a;text-shadow:0 0 10px rgba(255,226,74,.6);white-space:nowrap}
+  .srows{display:flex;gap:7px}
+  .srow{flex:1 1 auto;background:#231556;border:1px solid #3b2a7a;padding:8px 6px 6px;text-align:center}
+  .srow .w{font-size:20px;font-weight:600;white-space:nowrap}
+  .srow .n{white-space:nowrap;font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:39px;line-height:1.05;color:#ffe24a}
+  .sfoot{display:flex;justify-content:space-between;align-items:baseline}
+  .sfoot .a{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:44px;line-height:1;color:#1fe3ff}
+  .sfoot .b{font-size:22px;font-weight:600;color:#b9aee0}
 </style>
 </head>
 <body>
@@ -62,6 +77,9 @@
     var place = document.getElementById("place"), card = document.getElementById("card");
     var s = Number(c.scale) > 0 ? Number(c.scale) : 1;
     place.style.transform = full ? "none" : "translate(" + (Number(c.x) || 0) + "px," + (Number(c.y) || 0) + "px) scale(" + s + ")";
+    var old = document.querySelector(".sframe"); if (old) old.remove();
+    document.querySelector(".frame").style.display = c.short ? "none" : "";
+    if (c.short) { renderShort(place, c.short); place.style.visibility = "visible"; return; }
     card.textContent = "";
     card.appendChild(el("div", "eyebrow", c.eyebrow));
     card.appendChild(el("h1", "", c.title));
@@ -82,6 +100,15 @@
     cols.appendChild(left); cols.appendChild(right); card.appendChild(cols);
     if (c.note) card.appendChild(el("div", "note", c.note));
     place.style.visibility = "visible";
+  }
+  function renderShort(place, c) {
+    var frame = el("div", "sframe"), card = el("div", "scard");
+    card.appendChild(el("h1", "", c.title)); card.appendChild(el("div", "sbig", c.big));
+    var rows = el("div", "srows");
+    (c.rows || []).forEach(function (r) { var b = el("div", "srow"); b.appendChild(el("div", "w", r[0])); b.appendChild(el("div", "n", r[1])); rows.appendChild(b); });
+    card.appendChild(rows);
+    var foot = el("div", "sfoot"); foot.appendChild(el("span", "a", c.foot)); foot.appendChild(el("span", "b", c.more)); card.appendChild(foot);
+    frame.appendChild(card); place.appendChild(frame);
   }
   function read() {
     var s = document.createElement("script");
